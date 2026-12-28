@@ -972,8 +972,8 @@
     }
 
     function rememberUserMove(move){
-      // history is already tracked in cubeState.history; we keep restored for UI.
-      restored = [];
+      // history is already tracked in cubeState.history; restored(되돌린 이력) 유지하여
+      // 수동 회전 시에도 restore-list 체크 표시가 단계별로 누적되도록 함.
       updatePractice();
     }
 
