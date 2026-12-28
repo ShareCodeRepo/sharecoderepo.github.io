@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --root src",
     "build": "vite build && node scripts/copy-dist.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "react": "^18.3.1",
