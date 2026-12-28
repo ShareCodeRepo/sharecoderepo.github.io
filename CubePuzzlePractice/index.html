@@ -769,7 +769,7 @@
 
     // practice tracking
     let scrambled = []; let restored = [];
-    let moveCount=0, startedAt=null, endedAt=null, scored=false;
+    let moveCount=0, endedAt=null, scored=false;
 
     function setOverlayStatus(text, busy=false){
       $('overlay-status').textContent = text;
@@ -941,10 +941,10 @@
     // =========================================================================
     // 7. Practice / Solve
     // =========================================================================
-    function resetScore(active){ moveCount=0; startedAt=null; endedAt=null; scored=active; showScore(); }
-    function showScore(){ const sec = startedAt===null ? 0 : ((endedAt ?? now())-startedAt)/1000; $('practice-score').textContent = `이동 ${moveCount}회 · ${sec.toFixed(1)}초` + (endedAt!==null ? ' · 완성!' : ''); }
+    function resetScore(active){ moveCount=0; endedAt=null; scored=active; showScore(); }
+    function showScore(){ $('practice-score').textContent = `이동 ${moveCount}회`; }
     setInterval(()=>{ if(mode==='practice') showScore(); }, 100);
-    function countMove(){ if(!scored || endedAt!==null) return; if(startedAt===null) startedAt=now(); moveCount++; }
+    function countMove(){ if(!scored || endedAt!==null) return; moveCount++; }
 
     function renderMoveLists(){
       $('scramble-list').textContent = scrambled.join(' ') || '아직 섞지 않았습니다.';
@@ -1011,7 +1011,7 @@
       const faces=['R','L','U','D','F','B']; let prev=''; scrambled=[]; restored=[];
       while(scrambled.length < 20){ const f=faces[Math.floor(Math.random()*6)]; if(f===prev) continue; prev=f; scrambled.push(f + ["","'","2"][Math.floor(Math.random()*3)]); }
       scrambled.forEach(m=>{ applyMoveVisual(m); CubeCore.apply(cubeState,m,'scramble'); });
-      resetScore(true); updatePractice(); renderMoveLists(); setOverlayStatus('섞기 완료', false); saveStateDebounced();
+      resetScore(false); updatePractice(); renderMoveLists(); setOverlayStatus('섞기 완료', false); saveStateDebounced();
     }
 
     // =========================================================================
@@ -1818,7 +1818,7 @@ let saveTimer=null;
         stopPlayback();
         if (mode==='practice'){
           stopAuto(); countMove();
-          practiceTurn(move, ()=>{ if(scored && startedAt!==null && endedAt===null && CubeCore.isSolved(cubeState)){ endedAt=now(); stats.totalSolves++; stats.totalMoves+=moveCount; const t=endedAt-startedAt; if(stats.bestTimeMs==null||t<stats.bestTimeMs) stats.bestTimeMs=t; stats.avgTimeMs = stats.avgTimeMs==null? t : Math.round((stats.avgTimeMs*(stats.totalSolves-1)+t)/stats.totalSolves); saveState(); renderStats(); } showScore(); updatePractice(); });
+          practiceTurn(move, ()=>{ if(scored && endedAt===null && CubeCore.isSolved(cubeState)){ endedAt=now(); stats.totalSolves++; stats.totalMoves+=moveCount; saveState(); renderStats(); } showScore(); updatePractice(); });
         } else {
           manualDirty = true; currentStep=0; renderSequence(-1);
           animateMove(move, ()=>{ syncAfterLogicalMove(move,'manual'); if(mode==='learn') renderExplainForMove(move,'수동 조작'); updatePractice(); }, move);
