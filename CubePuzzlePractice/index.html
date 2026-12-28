@@ -1011,7 +1011,7 @@
       const faces=['R','L','U','D','F','B']; let prev=''; scrambled=[]; restored=[];
       while(scrambled.length < 20){ const f=faces[Math.floor(Math.random()*6)]; if(f===prev) continue; prev=f; scrambled.push(f + ["","'","2"][Math.floor(Math.random()*3)]); }
       scrambled.forEach(m=>{ applyMoveVisual(m); CubeCore.apply(cubeState,m,'scramble'); });
-      resetScore(false); updatePractice(); renderMoveLists(); setOverlayStatus('섞기 완료', false); saveStateDebounced();
+      resetScore(true); updatePractice(); renderMoveLists(); setOverlayStatus('섞기 완료', false); saveStateDebounced();
     }
 
     // =========================================================================
