@@ -207,7 +207,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.00</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.01</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -424,20 +424,25 @@
   </div>
 
   <script>
-    // Global error display (debug)
+    // Global error display (visible debug overlay only with ?debug=1)
+    const DEBUG_ERRORS = /[?&]debug=1(?:&|$)/.test(location.search);
     window.addEventListener('error', function(e){
       try {
         var msg = e.message || (e.error && e.error.message) || String(e.error || e);
+        if (e.message === 'Script error.' && !e.filename) msg += ' [cross-origin masked]';
         var loc = e.filename ? ' (' + e.filename + ':' + (e.lineno || 0) + ':' + (e.colno || 0) + ')' : '';
         var key = msg + '|' + (e.filename || '') + '|' + (e.lineno || 0);
         var seen = window.__globalErrSeen || (window.__globalErrSeen = {});
         if (seen[key]) { seen[key]++; return; }
         seen[key] = 1;
+        var errLog = window.__errors || (window.__errors = []);
+        if (errLog.length < 20) errLog.push(msg + loc);
+        try { console.error('[global error] ' + msg + loc, e.error || ''); } catch(_) {}
+        if (!DEBUG_ERRORS) return;
         var stack = (e.error && e.error.stack) ? '\n' + e.error.stack : '';
         var box = document.getElementById('fatal-error');
         if(!box){ box=document.createElement('div'); box.id='fatal-error'; box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#450a0a;color:#fecaca;border:1px solid #f87171;padding:10px;border-radius:8px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto'; document.body.appendChild(box); }
         box.textContent += (box.textContent ? '\n\n' : '오류가 발생했습니다:\n') + msg + loc + stack;
-        try { console.error('[global error] ' + msg + loc, e.error || ''); } catch(_) {}
       } catch(_) {}
     });
     // =========================================================================
