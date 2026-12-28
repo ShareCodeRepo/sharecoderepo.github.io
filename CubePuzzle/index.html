@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" crossorigin="anonymous"></script>
   <!-- Optional: cube.js solver (Kociemba-style two-phase) for state-based auto solve -->
   <script src="./vendor/cube.js" defer></script>
   <script src="./vendor/solve.js" defer></script>
@@ -426,9 +426,17 @@
     // Global error display (debug)
     window.addEventListener('error', function(e){
       try {
+        var msg = e.message || (e.error && e.error.message) || String(e.error || e);
+        var loc = e.filename ? ' (' + e.filename + ':' + (e.lineno || 0) + ':' + (e.colno || 0) + ')' : '';
+        var key = msg + '|' + (e.filename || '') + '|' + (e.lineno || 0);
+        var seen = window.__globalErrSeen || (window.__globalErrSeen = {});
+        if (seen[key]) { seen[key]++; return; }
+        seen[key] = 1;
+        var stack = (e.error && e.error.stack) ? '\n' + e.error.stack : '';
         var box = document.getElementById('fatal-error');
         if(!box){ box=document.createElement('div'); box.id='fatal-error'; box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#450a0a;color:#fecaca;border:1px solid #f87171;padding:10px;border-radius:8px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto'; document.body.appendChild(box); }
-        box.textContent += (box.textContent ? '\n\n' : '오류가 발생했습니다:\n') + (e.message || e.error || e);
+        box.textContent += (box.textContent ? '\n\n' : '오류가 발생했습니다:\n') + msg + loc + stack;
+        try { console.error('[global error] ' + msg + loc, e.error || ''); } catch(_) {}
       } catch(_) {}
     });
     // =========================================================================
@@ -599,6 +607,7 @@
       cubeRoot.add(staticHighlight); box.dispose();
     }
     let threeReady = false;
+    let contextLost = false;
     const DEFAULT_CAM_POS = { x:5.6, y:4.6, z:6.4 };
     const CUBIE_SIZE = 0.96; const SPACING = 1.02; const CORE_COLOR = 0x0f172a;
     const STICKER_COLORS = { right:0x16a34a, left:0x2563eb, up:0xfacc15, down:0xf8fafc, front:0xef4444, back:0xf97316 };
@@ -614,6 +623,8 @@
       renderer.setSize(Math.max(container.clientWidth,1), Math.max(container.clientHeight,1));
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
       container.appendChild(renderer.domElement);
+      renderer.domElement.addEventListener('webglcontextlost', (ev)=>{ ev.preventDefault(); contextLost = true; }, false);
+      renderer.domElement.addEventListener('webglcontextrestored', ()=>{ contextLost = false; }, false);
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.minDistance = 4.2; controls.maxDistance = 14;
       scene.add(new THREE.AmbientLight(0xffffff, 0.78));
@@ -630,7 +641,7 @@
         front:new THREE.MeshStandardMaterial({ map:createStickerTexture(STICKER_COLORS.front), roughness:0.25 }),
         back:new THREE.MeshStandardMaterial({ map:createStickerTexture(STICKER_COLORS.back), roughness:0.25 })
       };
-      new ResizeObserver(entries => { for (const entry of entries){ const w=Math.max(entry.contentRect.width,1), h=Math.max(entry.contentRect.height,1); camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); } }).observe(container);
+      new ResizeObserver(entries => { for (const entry of entries){ const w=Math.max(entry.contentRect.width,1), h=Math.max(entry.contentRect.height,1); camera.aspect=w/h; camera.updateProjectionMatrix(); if (!contextLost && renderer) renderer.setSize(w,h); } }).observe(container);
       threeReady = true;
     }
 
@@ -2584,7 +2595,7 @@ let saveTimer=null;
       try { selfTest(); } catch(err) { stats.selfTest = '실패: ' + err.message; renderStats(); }
       try { renderColorInputFaces(clone(cubeState.faces)); } catch(err) { console.error(err); }
 
-      function loop(){ requestAnimationFrame(loop); if (threeReady) { controls.update(); renderer.render(scene,camera); } }
+      function loop(){ requestAnimationFrame(loop); if (threeReady && !contextLost && !document.hidden) { controls.update(); renderer.render(scene,camera); } }
       loop();
     }
 
