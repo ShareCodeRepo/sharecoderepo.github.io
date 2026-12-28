@@ -1833,7 +1833,7 @@ let saveTimer=null;
     $('btn-solved').addEventListener('click', ()=>{ stopAuto(); stopPlayback(); buildCube(); resetAllLogical(); scrambled=[]; restored=[]; solutionQueue=[]; resetScore(false); updatePractice(); setOverlayStatus('완성 상태로 초기화', false); saveStateDebounced(); });
     $('btn-auto-beginner').addEventListener('click', ()=>{
       if(autoOn){ stopAuto(); return; }
-      autoOn=true; scored=false; if(startedAt!==null && endedAt===null) resetScore(false); updatePractice(); autoStep();
+      autoOn=true; updatePractice(); autoStep();
     });
 
     
