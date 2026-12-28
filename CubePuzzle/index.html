@@ -36,7 +36,16 @@
     .mini-btn:hover { background:#334155; } .mini-btn:disabled { opacity:.4; cursor:not-allowed; }
     input[type="range"] { accent-color:#38bdf8; }
     [hidden] { display: none !important; }
-    @media (max-width: 760px) { #app-root{flex-direction:column;} #left-panel{height:42%;width:100%;} #right-panel{width:100%;height:58%;border-left:none;border-top:1px solid #1e293b;} }
+    @media (max-width: 760px) {
+      #app-root{flex-direction:column;}
+      #left-panel{height:42%;width:100%;}
+      #right-panel{width:100%;height:58%;border-left:none;border-top:1px solid #1e293b;}
+      #tip-overlay{max-width:220px; padding:6px 8px; pointer-events:auto; cursor:pointer;}
+      #overlay-tip{display:none;}
+      #tip-overlay.expanded{max-width:min(320px, calc(100vw - 24px));}
+      #tip-overlay.expanded #overlay-tip{display:block;}
+      #btn-reset-camera{padding:4px 8px; font-size:10px;}
+    }
     /* 탭별 도움말 (? 버튼 + 모달) */
     .help-btn {
       width:22px; height:22px; flex:0 0 22px; border-radius:9999px;
@@ -1786,6 +1795,7 @@ let saveTimer=null;
     $('btn-reset').addEventListener('click', ()=>{ stopPlayback(); currentStep=0; loadCase(); });
 
     $('btn-reset-camera').addEventListener('click', ()=>{ if(!threeReady) return; camera.position.set(DEFAULT_CAM_POS.x,DEFAULT_CAM_POS.y,DEFAULT_CAM_POS.z); controls.target.set(0,0,0); controls.update(); });
+    $('tip-overlay').addEventListener('click', ()=>{ $('tip-overlay').classList.toggle('expanded'); });
     $('speed-slider').addEventListener('input', e=>{ animationSpeed=parseFloat(e.target.value); $('speed-value').textContent=animationSpeed.toFixed(1)+'x'; saveStateDebounced(); });
 
     // Manual moves
