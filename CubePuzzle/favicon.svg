@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <filter id="s" x="-5%" y="-5%" width="110%" height="120%">
+      <feDropShadow dx="0" dy="0.3" stdDeviation="0.3" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#0f172a"/>
+  <g filter="url(#s)">
+    <!-- row 1 -->
+    <rect x="4" y="4" width="7" height="7" rx="1.6" fill="#3b82f6"/>
+    <rect x="12.5" y="4" width="7" height="7" rx="1.6" fill="#ef4444"/>
+    <rect x="21" y="4" width="7" height="7" rx="1.6" fill="#22c55e"/>
+    <!-- row 2 -->
+    <rect x="4" y="12.5" width="7" height="7" rx="1.6" fill="#f97316"/>
+    <rect x="12.5" y="12.5" width="7" height="7" rx="1.6" fill="#facc15"/>
+    <rect x="21" y="12.5" width="7" height="7" rx="1.6" fill="#ef4444"/>
+    <!-- row 3 -->
+    <rect x="4" y="21" width="7" height="7" rx="1.6" fill="#22c55e"/>
+    <rect x="12.5" y="21" width="7" height="7" rx="1.6" fill="#f8fafc"/>
+    <rect x="21" y="21" width="7" height="7" rx="1.6" fill="#3b82f6"/>
+  </g>
+</svg>
