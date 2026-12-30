@@ -28,31 +28,31 @@
       z-index: 20;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 4px;
-      width: 70px;
+      gap: 8px;
+      padding: 8px;
+      width: 100px;
     }
     .face-btn-row {
       display: flex;
       flex-direction: row;
-      gap: 4px;
+      gap: 8px;
       justify-content: center;
     }
-    .face-btn-group.left { left: 6px; top: 50%; transform: translateY(-50%); }
-    .face-btn-group.right { right: 6px; top: 50%; transform: translateY(-50%); }
+    .face-btn-group.left { left: 10px; top: 50%; transform: translateY(-50%); }
+    .face-btn-group.right { right: 10px; top: 50%; transform: translateY(-50%); }
 
     .cube-face-btn {
-      padding: 4px 6px;
-      border-radius: 4px;
+      padding: 6px 10px;
+      border-radius: 6px;
       background: rgba(2,6,23,.85);
       border: 1px solid #334155;
       color: #f1f5f9;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
-      min-width: 28px;
+      min-width: 40px;
     }
     .cube-face-btn:hover { background: rgba(2,6,23,1); border-color:#38bdf8; }
     .cube-face-btn:active { background: #0369a1; }
@@ -270,7 +270,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.30</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.31</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
