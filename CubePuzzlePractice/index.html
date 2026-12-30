@@ -285,7 +285,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.42</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.43</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -1395,7 +1395,7 @@
       if(_beginnerWorkerFailed) return null;
       if(_beginnerWorker) return _beginnerWorker;
       try {
-        _beginnerWorker = new Worker('./vendor/beginner-worker.js');
+        _beginnerWorker = new Worker('./vendor/beginner-worker.js?v=' + encodeURIComponent(document.getElementById('app-version')?.textContent||''));
         _beginnerWorker.onmessage = (e)=>{
           const data=e.data||{};
           if(data.type==='solved'){ const p=_beginnerPending.get(data.id); if(p){ _beginnerPending.delete(data.id); p.resolve(data.result); } }
@@ -1459,7 +1459,7 @@
       if (_cubeWorkerFailed) return null;
       if (_cubeWorker) return _cubeWorker;
       try {
-        _cubeWorker = new Worker('./vendor/solver-worker.js');
+        _cubeWorker = new Worker('./vendor/solver-worker.js?v=' + encodeURIComponent(document.getElementById('app-version')?.textContent||''));
         _cubeWorker.onmessage = (e) => {
           const data = e.data || {};
           if (data.type === 'ready') { _cubeWorkerReady = true; return; }
