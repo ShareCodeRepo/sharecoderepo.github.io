@@ -23,26 +23,33 @@
     #cube-canvas-container { width:100%; height:100%; position: relative; }
     #cube-canvas-container canvas { display:block; width:100%; height:100%; outline:none; cursor:grab; }
     #cube-canvas-container canvas:active { cursor:grabbing; }
-    .cube-face-btn {
+    .face-btn-group {
       position: absolute;
       z-index: 20;
-      padding: 6px 10px;
-      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .face-btn-group.left { left: 6px; }
+    .face-btn-group.right { right: 6px; }
+    .face-btn-group.top { top: 6px; }
+    .face-btn-group.bottom { bottom: 6px; }
+
+    .cube-face-btn {
+      padding: 4px 6px;
+      border-radius: 4px;
       background: rgba(2,6,23,.85);
       border: 1px solid #334155;
       color: #f1f5f9;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       cursor: pointer;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
+      min-width: 28px;
     }
     .cube-face-btn:hover { background: rgba(2,6,23,1); border-color:#38bdf8; }
     .cube-face-btn:active { background: #0369a1; }
-    .left-side { left: 8px; }
-    .right-side { right: 8px; }
-    .top { top: 8px; }
-    .bottom { bottom: 8px; }
     #right-panel { width:372px; height:100%; display:flex; flex-direction:column; padding:10px; gap:8px; overflow-y:auto; background:#0f172a; border-left:1px solid #1e293b; flex-shrink:0; }
     #right-panel::-webkit-scrollbar { width:5px; } #right-panel::-webkit-scrollbar-thumb { background:#334155; border-radius:9999px; }
     .move-chip-active { background:linear-gradient(135deg,#3b82f6,#06b6d4); color:#fff; border-color:#7dd3fc; box-shadow:0 0 10px rgba(56,189,248,.55); transform:scale(1.06); }
@@ -208,10 +215,26 @@
     <main id="left-panel">
       <div id="cube-canvas-container">
         <!-- 캔버스 버튼 오버레이 -->
-        <button id="btn-face-l-up" type="button" class="cube-face-btn left-side top">L↑</button>
-        <button id="btn-face-l-down" type="button" class="cube-face-btn left-side bottom">L↓</button>
-        <button id="btn-face-r-up" type="button" class="cube-face-btn right-side top">R↑</button>
-        <button id="btn-face-r-down" type="button" class="cube-face-btn right-side bottom">R↓</button>
+        <div class="face-btn-group left top">
+          <button id="btn-face-l-up" type="button" class="cube-face-btn">L↑</button>
+          <button id="btn-face-u-up" type="button" class="cube-face-btn">U↑</button>
+          <button id="btn-face-b-up" type="button" class="cube-face-btn">B↑</button>
+        </div>
+        <div class="face-btn-group left bottom">
+          <button id="btn-face-l-down" type="button" class="cube-face-btn">L↓</button>
+          <button id="btn-face-u-down" type="button" class="cube-face-btn">U↓</button>
+          <button id="btn-face-b-down" type="button" class="cube-face-btn">B↓</button>
+        </div>
+        <div class="face-btn-group right top">
+          <button id="btn-face-r-up" type="button" class="cube-face-btn">R↑</button>
+          <button id="btn-face-f-up" type="button" class="cube-face-btn">F↑</button>
+          <button id="btn-face-d-up" type="button" class="cube-face-btn">D↑</button>
+        </div>
+        <div class="face-btn-group right bottom">
+          <button id="btn-face-r-down" type="button" class="cube-face-btn">R↓</button>
+          <button id="btn-face-f-down" type="button" class="cube-face-btn">F↓</button>
+          <button id="btn-face-d-down" type="button" class="cube-face-btn">D↓</button>
+        </div>
       </div>
       <div id="tip-overlay" class="absolute top-3 left-3 max-w-[400px] bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 shadow-xl pointer-events-none">
         <div class="flex items-center gap-1.5 mb-0.5">
@@ -233,7 +256,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.26</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.27</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -1874,6 +1897,15 @@ let saveTimer=null;
     $('btn-face-l-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("L'"); });
     $('btn-face-r-up').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('R'); });
     $('btn-face-r-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("R'"); });
+    // Canvas face buttons (U/B up/down - left side, F/D up/down - right side)
+    $('btn-face-u-up').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('U'); });
+    $('btn-face-u-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("U'"); });
+    $('btn-face-b-up').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('B'); });
+    $('btn-face-b-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("B'"); });
+    $('btn-face-f-up').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('F'); });
+    $('btn-face-f-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("F'"); });
+    $('btn-face-d-up').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('D'); });
+    $('btn-face-d-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("D'"); });
     $('btn-scramble').addEventListener('click', ()=>{ scramble(); showPanel('practice'); });
     $('btn-undo').addEventListener('click', ()=>{ stopAuto(); undoOne(); });
     $('btn-solved').addEventListener('click', ()=>{ stopAuto(); stopPlayback(); buildCube(); resetAllLogical(); scrambled=[]; restored=[]; solutionQueue=[]; resetScore(false); updatePractice(); setOverlayStatus('완성 상태로 초기화', false); saveStateDebounced(); });
