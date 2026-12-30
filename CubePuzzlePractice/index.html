@@ -286,7 +286,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.49</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.50</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -331,18 +331,6 @@
           <p id="stage-precondition" class="text-[10px] text-slate-400 mt-1"></p>
         </div>
 
-        <div class="panel-card">
-          <div class="flex items-center justify-between mb-1">
-            <div class="text-[10px] font-semibold text-slate-400">내 큐브 상태 분석</div>
-            <div class="flex gap-1">
-              <button id="btn-analyze-learn" type="button" class="mini-btn px-2 py-1">분석</button>
-              <button id="btn-open-recommend" type="button" class="mini-btn px-2 py-1">추천 단계</button>
-            </div>
-          </div>
-          <div id="live-stage" class="text-[12px] font-semibold text-sky-300">-</div>
-          <p id="live-stage-detail" class="text-[11px] text-slate-300 mt-1 leading-snug">현재 큐브 상태를 분석해 필요한 단계를 추천합니다.</p>
-          <p id="live-stage-hint" class="text-[10px] text-amber-200/90 mt-1"></p>
-        </div>
         <div class="panel-card">
           <div class="flex items-center justify-between mb-1.5">
             <div class="text-[10px] font-semibold text-slate-400">동작 순서</div>
@@ -1731,20 +1719,6 @@
     }
 
     // Solve panel
-    $('btn-analyze-learn').addEventListener('click', ()=>{ const st=refreshLiveAnalysis(); $('solve-status').textContent = '현재 상태: '+st.label+' ('+st.progress+') - '+st.detail; });
-    $('btn-open-recommend').addEventListener('click', ()=>{
-      const st = refreshLiveAnalysis();
-      const lessonId = recommendLessonId(st.id);
-      currentCourse = 'beginner';
-      $('course-select').value = 'beginner';
-      populateStages();
-      selectLesson(lessonId);
-      $('stage-select').value = currentLesson.id;
-      showPanel('learn');
-      setOverlayStatus('추천 단계로 이동', false);
-      $('solve-status').textContent = '추천 단계로 이동: ' + st.label;
-      saveStateDebounced();
-    });
     $('btn-analyze').addEventListener('click', ()=>{
       const st = analyzeStage(cubeState);
       $('solve-status').textContent = '현재 상태: '+st.label+' ('+st.progress+') - '+st.detail;
