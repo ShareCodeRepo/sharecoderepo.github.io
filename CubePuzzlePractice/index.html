@@ -285,7 +285,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.41</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.42</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -1124,35 +1124,35 @@
     function solved(state){ return CubeCore.isSolved(state); }
 
     function whiteCrossDone(s){
-      return f(s,'D',1)==='W'&&f(s,'D',3)==='W'&&f(s,'D',5)==='W'&&f(s,'D',7)==='W'
-        && f(s,'F',7)==='R'&&f(s,'R',7)==='G'&&f(s,'B',7)==='O'&&f(s,'L',7)==='B';
+      return f(s,'U',1)==='W'&&f(s,'U',3)==='W'&&f(s,'U',5)==='W'&&f(s,'U',7)==='W'
+        && f(s,'F',1)==='R'&&f(s,'R',1)==='G'&&f(s,'B',1)==='O'&&f(s,'L',1)==='B';
     }
     function whiteCornersDone(s){
       if(!whiteCrossDone(s)) return false;
-      const d = f(s,'D',0)==='W'&&f(s,'D',2)==='W'&&f(s,'D',6)==='W'&&f(s,'D',8)==='W';
-      const sides = f(s,'F',6)==='R'&&f(s,'F',8)==='R'&&f(s,'R',6)==='G'&&f(s,'R',8)==='G'&&f(s,'B',6)==='O'&&f(s,'B',8)==='O'&&f(s,'L',6)==='B'&&f(s,'L',8)==='B';
-      return d && sides;
+      const u = f(s,'U',0)==='W'&&f(s,'U',2)==='W'&&f(s,'U',6)==='W'&&f(s,'U',8)==='W';
+      const sides = f(s,'F',0)==='R'&&f(s,'F',2)==='R'&&f(s,'R',0)==='G'&&f(s,'R',2)==='G'&&f(s,'B',0)==='O'&&f(s,'B',2)==='O'&&f(s,'L',0)==='B'&&f(s,'L',2)==='B';
+      return u && sides;
     }
     function middleLayerDone(s){
       if(!whiteCornersDone(s)) return false;
       return f(s,'F',3)==='R'&&f(s,'F',5)==='R'&&f(s,'R',3)==='G'&&f(s,'R',5)==='G'&&f(s,'B',3)==='O'&&f(s,'B',5)==='O'&&f(s,'L',3)==='B'&&f(s,'L',5)==='B';
     }
-    function yellowCrossDone(s){ return f(s,'U',1)==='Y'&&f(s,'U',3)==='Y'&&f(s,'U',5)==='Y'&&f(s,'U',7)==='Y'; }
+    function yellowCrossDone(s){ return f(s,'D',1)==='Y'&&f(s,'D',3)==='Y'&&f(s,'D',5)==='Y'&&f(s,'D',7)==='Y'; }
     function yellowEdgesAligned(s){
       if(!yellowCrossDone(s)) return false;
-      return f(s,'F',1)==='R'&&f(s,'R',1)==='G'&&f(s,'B',1)==='O'&&f(s,'L',1)==='B';
+      return f(s,'F',7)==='R'&&f(s,'R',7)==='G'&&f(s,'B',7)==='O'&&f(s,'L',7)==='B';
     }
     function yellowCornersPositioned(s){
       if(!yellowEdgesAligned(s)) return false;
       const check = (faceA,idxA,faceB,idxB,ca,cb,cc) => {
-        const set=[f(s,faceA,idxA), f(s,faceB,idxB), f(s,'U',cc)].sort().join('');
+        const set=[f(s,faceA,idxA), f(s,faceB,idxB), f(s,'D',cc)].sort().join('');
         return set === [ca,cb,'Y'].sort().join('');
       };
-      return check('F',2,'R',0,'R','G',8) && check('R',2,'B',0,'G','O',2) && check('B',2,'L',0,'O','B',0) && check('L',2,'F',0,'B','R',6);
+      return check('F',8,'R',6,'R','G',2) && check('R',8,'B',6,'G','O',8) && check('B',8,'L',6,'O','B',6) && check('L',8,'F',6,'B','R',0);
     }
     function yellowCornersOriented(s){
       if(!yellowCornersPositioned(s)) return false;
-      return f(s,'U',0)==='Y'&&f(s,'U',2)==='Y'&&f(s,'U',6)==='Y'&&f(s,'U',8)==='Y';
+      return f(s,'D',0)==='Y'&&f(s,'D',2)==='Y'&&f(s,'D',6)==='Y'&&f(s,'D',8)==='Y';
     }
 
     function _rot180(a){ return [a[8],a[7],a[6],a[5],a[4],a[3],a[2],a[1],a[0]]; }

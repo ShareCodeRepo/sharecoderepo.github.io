@@ -1,11 +1,11 @@
 /* Beginner solver worker */
 const FACE_ORDER = ['U','R','F','D','L','B'];
-const FACE_COLOR = { U:'Y', R:'G', F:'R', D:'W', L:'B', B:'O' };
+const FACE_COLOR = { U:'W', R:'G', F:'R', D:'Y', L:'B', B:'O' };
 function rotateFaceCW(a){ return [a[6],a[3],a[0],a[7],a[4],a[1],a[8],a[5],a[2]]; }
 function rotateFaceCCW(a){ return [a[2],a[5],a[8],a[1],a[4],a[7],a[0],a[3],a[6]]; }
 function cycle4(obj, [a1,i1],[a2,i2],[a3,i3],[a4,i4],dir=1){ const v1=obj[a1][i1],v2=obj[a2][i2],v3=obj[a3][i3],v4=obj[a4][i4]; if(dir===1){ obj[a1][i1]=v4; obj[a2][i2]=v1; obj[a3][i3]=v2; obj[a4][i4]=v3; } else { obj[a1][i1]=v2; obj[a2][i2]=v3; obj[a3][i3]=v4; obj[a4][i4]=v1; } }
 function applyMoveToFaces(faces, move){ const base=move[0]; const turns = move.endsWith("2") ? 2 : (move.endsWith("'") ? 3 : 1); for(let t=0;t<turns;t++){ if(base==='U'){ faces.U=rotateFaceCW(faces.U); cycle4(faces,['B',2],['R',2],['F',2],['L',2],1); cycle4(faces,['B',1],['R',1],['F',1],['L',1],1); cycle4(faces,['B',0],['R',0],['F',0],['L',0],1);} else if(base==='D'){ faces.D=rotateFaceCW(faces.D); cycle4(faces,['F',6],['R',6],['B',6],['L',6],1); cycle4(faces,['F',7],['R',7],['B',7],['L',7],1); cycle4(faces,['F',8],['R',8],['B',8],['L',8],1);} else if(base==='R'){ faces.R=rotateFaceCW(faces.R); cycle4(faces,['U',8],['B',0],['D',8],['F',8],1); cycle4(faces,['U',5],['B',3],['D',5],['F',5],1); cycle4(faces,['U',2],['B',6],['D',2],['F',2],1);} else if(base==='L'){ faces.L=rotateFaceCW(faces.L); cycle4(faces,['U',0],['F',0],['D',0],['B',8],1); cycle4(faces,['U',3],['F',3],['D',3],['B',5],1); cycle4(faces,['U',6],['F',6],['D',6],['B',2],1);} else if(base==='F'){ faces.F=rotateFaceCW(faces.F); cycle4(faces,['U',6],['R',0],['D',2],['L',8],1); cycle4(faces,['U',7],['R',3],['D',1],['L',5],1); cycle4(faces,['U',8],['R',6],['D',0],['L',2],1);} else if(base==='B'){ faces.B=rotateFaceCW(faces.B); cycle4(faces,['U',2],['L',0],['D',6],['R',8],1); cycle4(faces,['U',1],['L',3],['D',7],['R',5],1); cycle4(faces,['U',0],['L',6],['D',8],['R',2],1);} } }
-const CubeCore={ toFaceletString(state){ const map={W:'D',G:'R',R:'F',Y:'U',B:'L',O:'B'}; return ['U','R','F','D','L','B'].map(f=>state.faces[f].map(c=>map[c]||c).join('')).join(''); } };
+const CubeCore={ toFaceletString(state){ const map={W:'U',G:'R',R:'F',Y:'D',B:'L',O:'B'}; return ['U','R','F','D','L','B'].map(f=>state.faces[f].map(c=>map[c]||c).join('')).join(''); } };
 function cloneState(state){ return { faces: JSON.parse(JSON.stringify(state.faces)), history:(state.history||[]).slice(), moveCount:state.moveCount||0 }; }
 function applySeq(state, seq, source='solver'){ for(const m of seq){ applyMoveToFaces(state.faces,m); state.history.push(m); state.moveCount=(state.moveCount||0)+1; state.lastSource=source; } return state; }
 function solved(state){ return ['U','R','F','D','L','B'].every(face => state.faces[face].every(c=>c===state.faces[face][4])); }
@@ -61,11 +61,12 @@ function optimizeMoves(moves){
       }
       const run=(st,seq)=>{ for(const m of seq){ const p=PERM[m]; st=p.map(i=>st[i]); } return st; };
       // 조각별 facelet 번호 (URFDLB 순서)
-      const CROSS=[[32,25],[28,16],[34,52],[30,43]];
-      const CORNERS=[[29,26,15],[27,44,24],[33,53,42],[35,17,51]];
+      // 흰색(U, 위) / 노랑(D, 아래) 기준
+      const CROSS=[[7,19],[5,10],[1,46],[3,37]];
+      const CORNERS=[[8,20,9],[6,18,38],[0,47,36],[2,45,11]];
       const MIDDLE=[[23,12],[21,41],[50,39],[48,14]];
-      const TOP_EDGES=[[5,10],[7,19],[3,37],[1,46]];
-      const TOP_CORNERS=[[8,9,20],[6,18,38],[0,36,47],[2,45,11]];
+      const TOP_EDGES=[[32,16],[34,25],[30,43],[28,52]];
+      const TOP_CORNERS=[[29,26,15],[27,24,44],[33,42,53],[35,51,17]];
       const ok=(st,piece)=>piece.every(i=>st[i]===SOLVED[i]);
       const all=(st,list)=>list.every(p=>ok(st,p));
 
@@ -112,19 +113,19 @@ function optimizeMoves(moves){
       }
       const Y={F:'R',R:'B',B:'L',L:'F',U:'U',D:'D'};
       const rotations=(alg)=>{ const out=[alg.split(' ')]; for(let i=0;i<3;i++) out.push(out[i].map(m=>Y[m[0]]+m.slice(1))); return out; };
-      const U=[['U'],["U'"],['U2']];
+      const Dm=[['D'],["D'"],['D2']];
       const all18=Object.keys(PERM).map(m=>[m]);
       const triggers=[];
-      for(const x of ['R','L','F','B']) for(const u of ['U',"U'",'U2']) triggers.push([x,u,x+"'"],[x+"'",u,x]);
+      for(const x of ['R','L','F','B']) for(const u of ['D',"D'",'D2']) triggers.push([x,u,x+"'"],[x+"'",u,x]);
 
       const steps = [
         ()=>addPieces(all18, [], CROSS, 7),
-        ()=>addPieces(U.concat(triggers), CROSS, CORNERS, 4),
-        ()=>{ const F2=CROSS.concat(CORNERS); const inserts=rotations("U R U' R' U' F' U F").concat(rotations("U' L' U L U F U' F'")); return addPieces(U.concat(inserts), F2, MIDDLE, 5); },
-        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(U.concat(rotations("F R U R' U' F'")), st=>all(st,F2L) && [1,3,5,7].every(i=>st[i]==='U'), 7); },
-        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(U.concat(rotations("R U R' U R U2 R'")), st=>all(st,F2L) && all(st,TOP_EDGES), 7); },
-        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); const placed=(st,p)=>p.map(i=>st[i]).sort().join('')===p.map(i=>SOLVED[i]).sort().join(''); return search(rotations("U R U' L' U R' U' L"), st=>all(st,F2L) && all(st,TOP_EDGES) && TOP_CORNERS.every(p=>placed(st,p)), 4); },
-        ()=>{ for(let c=0;c<4;c++){ for(let n=0; cur[8]!=='U' && n<6; n++) commit(["R'","D'",'R','D']); commit(['U']); } for(let i=0;i<3 && cur.join('')!==SOLVED;i++) commit(['U']); return cur.join('')===SOLVED; }
+        ()=>addPieces(Dm.concat(triggers), CROSS, CORNERS, 4),
+        ()=>{ const F2=CROSS.concat(CORNERS); const inserts=rotations("D R D' R' D' F' D F").concat(rotations("D' L' D L D F D' F'")); return addPieces(Dm.concat(inserts), F2, MIDDLE, 5); },
+        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(Dm.concat(rotations("F R D R' D' F'")), st=>all(st,F2L) && [28,30,32,34].every(i=>st[i]==='D'), 7); },
+        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(Dm.concat(rotations("R D R' D R D2 R'")), st=>all(st,F2L) && all(st,TOP_EDGES), 7); },
+        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); const placed=(st,p)=>p.map(i=>st[i]).sort().join('')===p.map(i=>SOLVED[i]).sort().join(''); return search(rotations("D R D' L' D R' D' L"), st=>all(st,F2L) && all(st,TOP_EDGES) && TOP_CORNERS.every(p=>placed(st,p)), 4); },
+        ()=>{ for(let c=0;c<4;c++){ for(let n=0; cur[29]!=='D' && n<6; n++) commit(["R'","U'",'R','U']); commit(['D']); } for(let i=0;i<3 && cur.join('')!==SOLVED;i++) commit(['D']); return cur.join('')===SOLVED; }
       ];
 
       const optimizeStages = ()=>{
@@ -147,42 +148,12 @@ function optimizeMoves(moves){
     }
 
     
-function rot180(a){ return [a[8],a[7],a[6],a[5],a[4],a[3],a[2],a[1],a[0]]; }
-// 실제 큐브(흰색=U, 노랑=D) -> 솔버 내부 기준(흰색=D, 노랑=U)로 변환
-function remapStateForSolver(state){
-  const f = state.faces;
-  const faces = {
-    U: rot180(f.D),
-    D: rot180(f.U),
-    F: rot180(f.F),
-    B: rot180(f.B),
-    R: rot180(f.R),
-    L: rot180(f.L)
-  };
-  return Object.assign({}, state, { faces });
-}
-const MOVE_MAP_BACK = { U:'D', D:'U', F:'F', B:'B', R:'R', L:'L' };
-function remapMoveFromSolver(move){
-  const m = String(move||'');
-  const f0 = m[0]; const suf = m.slice(1);
-  return (MOVE_MAP_BACK[f0]||f0) + suf;
-}
-function remapResultFromSolver(res){
-  if(!res) return res;
-  if(Array.isArray(res.moves)) res.moves = res.moves.map(remapMoveFromSolver);
-  if(Array.isArray(res.stages)) res.stages = res.stages.map(st => {
-    if(st && Array.isArray(st.moves)) st.moves = st.moves.map(remapMoveFromSolver);
-    return st;
-  });
-  return res;
-}
-
 self.onmessage = (e)=>{
   const data=e.data||{};
   if(data.type==='solve'){
     try {
       if(!data.state || !data.state.faces) throw new Error('큐브 상태 데이터가 올바르지 않습니다.');
-      const res = remapResultFromSolver(solveBeginnerByStages(remapStateForSolver(data.state)));
+      const res = solveBeginnerByStages(data.state);
       self.postMessage({type:'solved', id:data.id, result:res});
     } catch(err){
       self.postMessage({type:'error', id:data.id, error: err && err.message ? err.message : String(err)});
