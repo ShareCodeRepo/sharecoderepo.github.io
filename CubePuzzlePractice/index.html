@@ -207,7 +207,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.16</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.17</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -1321,6 +1321,13 @@
     async function solveByBeginnerState(state){
       if (CubeCore.isSolved(state)) return { ok:true, source:'beginner', moves:[], stages:[], note:'이미 완성 상태입니다.' };
       const staged = await solveBeginnerByStagesAsync(state);
+      // 단계별 풀이 결과가 있으면 이력 역추적보다 우선해서 반환 (단계별 표시 보존)
+      if (staged && staged.stages && staged.stages.length > 0) {
+        const moves = (staged.moves||[]).slice();
+        const test = cloneState(state); applySeq(test, moves);
+        const solvedNow = solved(test);
+        return { ok:solvedNow, source:'beginner-stage', moves, stages: staged.stages, note: solvedNow ? staged.note || '' : staged.note || '단계별 풀이 계산 중 일부 단계가 실패했습니다.' };
+      }
       if (staged && staged.ok && (staged.moves||[]).length >= 0) {
         const test = cloneState(state); applySeq(test, staged.moves||[]);
         if (solved(test)) return { ok:true, source:'beginner-stage', moves: staged.moves||[], stages: staged.stages || [], note: staged.note || '' };
