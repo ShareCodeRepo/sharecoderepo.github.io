@@ -207,7 +207,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.12</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.13</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -347,10 +347,6 @@
             <button id="btn-color-save" type="button" class="mini-btn px-2 py-1">저장</button>
           </div>
           <p id="color-input-status" class="text-[10px] text-slate-400 mt-2"></p>
-        </div>
-        <div class="panel-card">
-          <div class="text-[11px] font-semibold text-slate-300 mb-1">Kociemba 연동</div>
-          <p id="kociemba-status" class="text-[10px] text-slate-400 leading-relaxed">cube.js CDN을 자동 감지해 <code>window.KociembaSolver.solve(facelets)</code> 어댑터로 연결합니다. 오프라인/차단 시에는 <code>vendor/cube.min.js</code>를 같은 폴더에 두거나, 직접 <code>window.KociembaSolver.solve(facelets)</code>를 등록하세요. (facelet 형식: URFDLB)</p><p class="text-[10px] text-slate-500 mt-1">참고: file://로 직접 열면 브라우저에 따라 Worker가 차단되어 계산 중 화면이 멈출 수 있습니다. 로컬 서버(예: <code>python -m http.server</code>)로 열면 더 안정적입니다.</p>
         </div>
       </section>
 
@@ -2298,7 +2294,6 @@ let saveTimer=null;
           `적용 후 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 눌러 현재 큐브 기준 풀이를 만드세요.`,
         ], true), '🎨'),
         hCallout(`<b>검사 항목</b> 빈칸 개수 · 6색 각 9개 · 센터 고정 · 실제로 존재하는 조각인지/중복 조각 여부 · 코너 꼬임 합(3의 배수) · 엣지 뒤집힘(짝수) · 코너/엣지 순열 홀짝 일치. “검사 실패: …” 메시지에 표시된 문제를 수정하세요.`, 'warn'),
-        hSection('Kociemba 연동과 실행 환경', `<p>Kociemba 버튼은 같은 폴더의 <code>vendor/cube.js</code>, <code>vendor/solve.js</code>, <code>vendor/solver-worker.js</code>와 CDN(cubejs)을 자동으로 감지해 사용합니다. 가능하면 <b>Worker</b>에서 계산하고, Worker를 사용할 수 없으면 메인 스레드에서 계산합니다. 오프라인 환경에서는 <code>vendor</code> 파일들이 함께 있어야 하며, <code>file://</code>로 직접 열면 브라우저가 Worker를 막아 계산 중 화면이 잠시 멈출 수 있으니 로컬 서버(예: <code>python -m http.server</code>)로 여는 것이 안정적입니다.</p>`, '⚙️'),
         hSection('문제 해결', hList([
           `<b>풀이를 눌러도 반응이 없어요</b>: 계산 중이거나 애니메이션이 진행 중일 수 있습니다. 상태 문구를 확인하고 잠시 기다린 뒤 다시 누르세요. Kociemba 첫 요청은 초기화 때문에 오래 걸릴 수 있습니다.`,
           `<b>"이미 완성 상태입니다"가 나와요</b>: 큐브가 이미 완성되어 풀이가 필요 없는 상태입니다. <b>연습</b> 탭에서 섞거나 실물 큐브 입력을 적용하세요.`,
