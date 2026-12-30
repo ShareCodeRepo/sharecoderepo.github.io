@@ -17,7 +17,8 @@
   <script src="./vendor/solve.js" defer></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin:0; padding:0; width:100%; height:100vh; height:100dvh; overflow:hidden; font-family:'Noto Sans KR','Inter',sans-serif; background:#0b0f19; color:#f1f5f9; }
+    html, body { margin:0; padding:0; width:100%; height:100vh; height:100dvh; overflow:hidden; font-family:'Noto Sans KR','Inter',sans-serif; background:#0b0f19; color:#f1f5f9; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+    button, input, select, textarea { touch-action: manipulation; }
     #app-root { display:flex; width:100%; height:100vh; height:100dvh; overflow:hidden; }
     #left-panel { flex:1; min-width:0; height:100%; position:relative; background:radial-gradient(circle at 50% 45%, #1e293b 0%, #0b0f19 72%); }
     #cube-canvas-container { width:100%; height:100%; position: relative; }
@@ -285,7 +286,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.47</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.48</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
