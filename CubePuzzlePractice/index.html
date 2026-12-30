@@ -719,6 +719,7 @@
       renderer.domElement.addEventListener('webglcontextrestored', ()=>{ contextLost = false; }, false);
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.minDistance = 4.2; controls.maxDistance = 14;
+
       scene.add(new THREE.AmbientLight(0xffffff, 0.78));
       const keyLight = new THREE.DirectionalLight(0xffffff, 0.8); keyLight.position.set(8,12,10); scene.add(keyLight);
       const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.4); fillLight.position.set(-10,-4,-8); scene.add(fillLight);
