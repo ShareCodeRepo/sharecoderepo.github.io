@@ -207,7 +207,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.10</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.11</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -344,6 +344,7 @@
             <button id="btn-color-reset" type="button" class="mini-btn px-2 py-1">완성 상태로</button>
             <button id="btn-color-check" type="button" class="mini-btn px-2 py-1">검사</button>
             <button id="btn-color-undo" type="button" class="mini-btn px-2 py-1">되돌리기</button>
+            <button id="btn-color-save" type="button" class="mini-btn px-2 py-1">저장</button>
           </div>
           <p id="color-input-status" class="text-[10px] text-slate-400 mt-2"></p>
         </div>
@@ -1694,6 +1695,7 @@
       updateColorPaletteCounts();
       $('color-input-status').textContent='마지막 변경을 되돌렸습니다.' + (last.color ? ' ('+paintColorName(last.color)+' '+getInputColorCounts()[last.color]+'/9)' : '');
     });
+    $('btn-color-save').addEventListener('click', ()=>{ saveState(); $('color-input-status').textContent='실물 큐브 입력 상태를 저장했습니다.'; });
 
 let saveTimer=null;
     function saveStateDebounced(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveState, 250); }
