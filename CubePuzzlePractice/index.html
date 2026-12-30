@@ -285,7 +285,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.39</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.40</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -534,6 +534,17 @@
       "F":"앞면 시계 방향","F'":"앞면 반시계 방향","F2":"앞면 두 번",
       "B":"뒷면 시계 방향(뒤에서 볼 때)","B'":"뒷면 반시계 방향(뒤에서 볼 때)","B2":"뒷면 두 번"
     };
+
+    // 캔버스 버튼 표기와 동일한 방향 라벨
+    const MOVE_BUTTON_LABELS = {
+      "R":"R↑","R'":"R↓","R2":"R2",
+      "L":"L↓","L'":"L↑","L2":"L2",
+      "U":"U←","U'":"U→","U2":"U2",
+      "D":"D→","D'":"D←","D2":"D2",
+      "F":"F↑","F'":"F↓","F2":"F2",
+      "B":"B↑","B'":"B↓","B2":"B2"
+    };
+    function moveLabel(move){ return MOVE_BUTTON_LABELS[move] || move; }
     function invertMove(move){ if (move.endsWith('2')) return move; if (move.endsWith("'")) return move[0]; return move + "'"; }
     function normalizeMove(move){ const m=String(move).trim().toUpperCase().replace(/′/g,"'"); return /^[RUFLDB][2']?$/.test(m)?m:null; }
     function parseAlgorithm(text){ return String(text||'').trim().split(/\s+/).filter(Boolean).map(normalizeMove).filter(Boolean); }
@@ -1564,7 +1575,7 @@
       const host=$('solve-moves');
       if(!solutionQueue.length){ host.innerHTML='<div class="text-slate-500">풀이 수열이 없습니다.</div>'; return; }
       if(!solutionStages.length){
-        host.onclick = (ev)=>{ const el = ev.target && ev.target.closest ? ev.target.closest('.move-chip-click') : null; if(!el) return; const idx=Number(el.dataset.moveIdx); const m=solutionQueue[idx]; if(m){ try { if(mode==='solve'){ renderSolveExplain(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+m+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } else { renderExplainForMove(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+m+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } } catch(_e){} } };
+        host.onclick = (ev)=>{ const el = ev.target && ev.target.closest ? ev.target.closest('.move-chip-click') : null; if(!el) return; const idx=Number(el.dataset.moveIdx); const m=solutionQueue[idx]; if(m){ try { if(mode==='solve'){ renderSolveExplain(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+moveLabel(m)+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } else { renderExplainForMove(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+moveLabel(m)+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } } catch(_e){} } };
         host.innerHTML = '<div class="mb-1 text-slate-400">총 '+solutionQueue.length+'수</div>' +
           '<div class="font-mono break-words leading-6">' + solutionQueue.map((m,i)=>{
             const cls = i===highlightIndex ? 'move-chip-active' : (i<highlightIndex ? 'move-chip-done' : 'bg-slate-900 text-slate-300 border-slate-700');
@@ -1603,11 +1614,11 @@
           const sp=document.createElement('span');
           const cls = i===highlightIndex ? 'move-chip-active' : (i<highlightIndex ? 'move-chip-done' : 'bg-slate-900 text-slate-300 border-slate-700');
           sp.className='inline-block px-1.5 py-0.5 mr-1 mb-1 rounded border text-[10px] '+cls;
-          sp.textContent=m;
+          sp.textContent=moveLabel(m);
           sp.dataset.moveIdx = String(i);
           sp.classList.add('move-chip-click','cursor-pointer');
           sp.title = (MOVE_DESCRIPTIONS[m]||m) + ' (클릭해서 설명 보기)';
-          sp.addEventListener('click', ()=>{ try { renderExplainForMove(m, '풀이 수열 '+(i+1)+'번째 동작'); $('solve-status').textContent = '미리보기: '+(i+1)+'번째 '+m+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } catch(_e){} });
+          sp.addEventListener('click', ()=>{ try { renderExplainForMove(m, '풀이 수열 '+(i+1)+'번째 동작'); $('solve-status').textContent = '미리보기: '+(i+1)+'번째 '+moveLabel(m)+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } catch(_e){} });
           chips.appendChild(sp);
         }
         if(r.end===r.start){ const none=document.createElement('span'); none.className='text-slate-500'; none.textContent='(수열 없음)'; chips.appendChild(none); }
