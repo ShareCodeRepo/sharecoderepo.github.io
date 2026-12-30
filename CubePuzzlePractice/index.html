@@ -285,7 +285,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.46</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.47</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -398,8 +398,6 @@
             <button id="btn-solve-kociemba" type="button" class="mini-btn">Kociemba 요청</button>
             <button id="btn-solve-play" type="button" class="mini-btn">전체 재생</button>
             <button id="btn-solve-stage" type="button" class="mini-btn">현재 단계 재생</button>
-            <button id="btn-solve-prev-stage" type="button" class="mini-btn">이전 단계</button>
-            <button id="btn-solve-next-stage" type="button" class="mini-btn">다음 단계</button>
             <button id="btn-solve-stop" type="button" class="mini-btn col-span-2">정지</button>
           </div>
           <label class="flex items-center gap-1.5 mt-2 text-[10px] text-slate-300 select-none cursor-pointer"><input id="chk-stage-stop" type="checkbox" class="accent-amber-400"> 단계가 끝날 때마다 멈추기</label>
@@ -1697,18 +1695,6 @@
       return playSolutionRange(solutionQueue.length, '정지됨');
     }
 
-    function gotoStage(idx){
-      if(!solutionStages.length){ $('solve-status').textContent='단계 정보가 없습니다. 먼저 초보자 풀이를 생성하세요.'; return; }
-      const ranges=flatStageRanges();
-      const r=ranges.find(x=>x.idx===idx) || ranges[0];
-      activeSolveStage = Math.max(0, Math.min(idx, solutionStages.length-1));
-      solutionIndex = r.start;
-      renderSolutionMoves(solutionIndex-1);
-      const st=solutionStages[activeSolveStage];
-      $('solve-stage-info').textContent = st ? ('선택 단계: ' + st.name + ' ('+(r.end-r.start)+'수)') : '';
-      $('solve-status').textContent = '단계 위치로 이동했습니다. "현재 단계 재생"을 누르세요.';
-    }
-
     async function playCurrentStage(){
       if(!solutionStages.length){
         // no stages: play all
@@ -1782,14 +1768,6 @@
     });
     $('btn-solve-play').addEventListener('click', ()=>{ playSolution(); });
     $('btn-solve-stage').addEventListener('click', ()=>{ playCurrentStage(); });
-    $('btn-solve-prev-stage').addEventListener('click', ()=>{
-      if(!solutionStages.length){ $('solve-status').textContent='단계 정보가 없습니다.'; return; }
-      gotoStage(Math.max(0, activeSolveStage-1));
-    });
-    $('btn-solve-next-stage').addEventListener('click', ()=>{
-      if(!solutionStages.length){ $('solve-status').textContent='단계 정보가 없습니다.'; return; }
-      gotoStage(Math.min(solutionStages.length-1, activeSolveStage+1));
-    });
     $('btn-solve-stop').addEventListener('click', ()=>{ isPlaying=false; stopPlayback(); stopAuto(); $('solve-status').textContent='정지됨'; });
 
     // Real cube input
@@ -2418,7 +2396,6 @@ let saveTimer=null;
           `<b>Kociemba 요청</b>: Kociemba 2단계 알고리즘으로 더 짧은 풀이를 생성합니다. 단계 구분이 없어 전체 수열로만 재생됩니다. 첫 실행은 솔버 테이블 초기화로 시간이 걸릴 수 있으며, 이미 완성된 큐브는 "이미 완성 상태입니다."로 끝납니다.`,
           `<b>전체 재생</b>: 현재 풀이 위치부터 수열 끝까지 이어서 재생합니다. 중간에 멈췄다면 그 지점부터 다시 이어집니다. 처음부터 다시 보려면 <b>이전 단계</b>로 첫 단계에 이동하거나 풀이를 다시 생성하세요.`,
           `<b>현재 단계 재생</b>: 현재 위치가 속한 단계(또는 선택된 단계) 구간만 재생합니다. 단계 정보가 없는 Kociemba 풀이에서는 전체 재생과 같습니다.`,
-          `<b>이전 단계 / 다음 단계</b>: 단계 정보가 있는 초보자 풀이에서만 동작하며, 해당 단계 시작 위치로 이동합니다.`,
           `<b>정지</b>: 재생을 중단합니다.`,
         ]), '🔘'),
         hSection('실물 큐브 입력 (6면 색상) 사용 순서', hList([
