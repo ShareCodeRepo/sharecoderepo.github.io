@@ -207,7 +207,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.17</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.18</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -630,6 +630,86 @@
       renderer.domElement.addEventListener('webglcontextrestored', ()=>{ contextLost = false; }, false);
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.minDistance = 4.2; controls.maxDistance = 14;
+
+      // =========================================================================
+      // 모바일 터치: 3D 큐브 면 직접 회전
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      let touchStart = null; let touchStartTime = 0; let orbitEnabledOnStart = true;
+      let touchFace = null; let touchFaceNormal = null;
+
+      function getFaceFromNormal(nx, ny, nz){
+        const abs = {x:Math.abs(nx),y:Math.abs(ny),z:Math.abs(nz)};
+        if(abs.x > abs.y && abs.x > abs.z) return nx > 0 ? 'R' : 'L';
+        if(abs.y > abs.z) return ny > 0 ? 'U' : 'D';
+        return nz > 0 ? 'F' : 'B';
+      }
+
+      function faceTurnFromSwipe(face, dx, dy){
+        // 스와이프 방향에 따라 회전 부호 결정
+        // 각 면의 법선 방향에 대해 직관적인 매핑
+        if(face === 'U') return dx > 0 ? "U'" : 'U';
+        if(face === 'D') return dx > 0 ? 'D' : "D'";
+        if(face === 'R') return dy > 0 ? "R'" : 'R';
+        if(face === 'L') return dy > 0 ? 'L' : "L'";
+        if(face === 'F') return dx > 0 ? "F'" : 'F';
+        if(face === 'B') return dx > 0 ? 'B' : "B'";
+        return 'U';
+      }
+
+      renderer.domElement.addEventListener('touchstart', (e)=>{
+        if(contextLost || isAnimating) return;
+        const t = e.touches[0];
+        touchStart = {x:t.clientX, y:t.clientY};
+        touchStartTime = Date.now();
+        orbitEnabledOnStart = controls.enabled;
+        controls.enabled = false; // 터치 중 3D 뷰 회전 일시 비활성화
+
+        // 레이캐스트로 터치된 큐브 면 감지
+        const rect = renderer.domElement.getBoundingClientRect();
+        const mouse = new THREE.Vector2(
+          ((t.clientX - rect.left) / rect.width) * 2 - 1,
+          -((t.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(cubies);
+        if(intersects.length > 0){
+          const hit = intersects[0];
+          touchFace = getFaceFromNormal(hit.face.normal.x, hit.face.normal.y, hit.face.normal.z);
+          touchFaceNormal = hit.face.normal.clone();
+        } else {
+          touchFace = null; touchFaceNormal = null;
+        }
+      }, {passive:false});
+
+      renderer.domElement.addEventListener('touchmove', (e)=>{
+        if(!touchStart) return;
+        e.preventDefault(); // 페이지 스크롤 방지
+        const t = e.touches[0];
+        touchStart = {x:t.clientX, y:t.clientY}; // 연속 추적용 갱신
+      }, {passive:false});
+
+      renderer.domElement.addEventListener('touchend', (e)=>{
+        if(!touchStart) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - touchStart.x;
+        const dy = t.clientY - touchStart.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        const elapsed = Date.now() - touchStartTime;
+        controls.enabled = orbitEnabledOnStart; // 3D 뷰 복원
+        touchStart = null;
+
+        // 짧은 탭(이동 거리 작음)은 큐브 회전으로 간주하지 않음 (오비트용)
+        if(dist < 15 || elapsed > 600) return;
+        if(!touchFace) return;
+
+        const move = faceTurnFromSwipe(touchFace, dx, dy);
+        // 큐브 회전 실행
+        if(move){
+          stopPlayback();
+          practiceTurn(move);
+        }
+      }, {passive:false});
       scene.add(new THREE.AmbientLight(0xffffff, 0.78));
       const keyLight = new THREE.DirectionalLight(0xffffff, 0.8); keyLight.position.set(8,12,10); scene.add(keyLight);
       const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.4); fillLight.position.set(-10,-4,-8); scene.add(fillLight);
