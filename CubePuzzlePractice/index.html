@@ -27,13 +27,16 @@
       position: absolute;
       z-index: 20;
       display: flex;
-      flex-direction: column;
-      gap: 2px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: center;
+      align-items: center;
+      padding: 4px;
+      width: 70px;
     }
-    .face-btn-group.left { left: 6px; }
-    .face-btn-group.right { right: 6px; }
-    .face-btn-group.top { top: 6px; }
-    .face-btn-group.bottom { bottom: 6px; }
+    .face-btn-group.left { left: 6px; top: 50%; transform: translateY(-50%); }
+    .face-btn-group.right { right: 6px; top: 50%; transform: translateY(-50%); }
 
     .cube-face-btn {
       padding: 4px 6px;
@@ -215,24 +218,20 @@
     <main id="left-panel">
       <div id="cube-canvas-container">
         <!-- 캔버스 버튼 오버레이 -->
-        <div class="face-btn-group left top">
+        <div class="face-btn-group left">
           <button id="btn-face-l-up" type="button" class="cube-face-btn">L↑</button>
           <button id="btn-face-u-up" type="button" class="cube-face-btn">U↑</button>
-          <button id="btn-face-b-up" type="button" class="cube-face-btn">B↑</button>
-        </div>
-        <div class="face-btn-group left bottom">
           <button id="btn-face-l-down" type="button" class="cube-face-btn">L↓</button>
           <button id="btn-face-u-down" type="button" class="cube-face-btn">U↓</button>
+          <button id="btn-face-b-up" type="button" class="cube-face-btn">B↑</button>
           <button id="btn-face-b-down" type="button" class="cube-face-btn">B↓</button>
         </div>
-        <div class="face-btn-group right top">
+        <div class="face-btn-group right">
           <button id="btn-face-r-up" type="button" class="cube-face-btn">R↑</button>
           <button id="btn-face-f-up" type="button" class="cube-face-btn">F↑</button>
-          <button id="btn-face-d-up" type="button" class="cube-face-btn">D↑</button>
-        </div>
-        <div class="face-btn-group right bottom">
           <button id="btn-face-r-down" type="button" class="cube-face-btn">R↓</button>
           <button id="btn-face-f-down" type="button" class="cube-face-btn">F↓</button>
+          <button id="btn-face-d-up" type="button" class="cube-face-btn">D↑</button>
           <button id="btn-face-d-down" type="button" class="cube-face-btn">D↓</button>
         </div>
       </div>
@@ -256,7 +255,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.27</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.29</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
