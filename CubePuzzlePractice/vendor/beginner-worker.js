@@ -122,10 +122,10 @@ function optimizeMoves(moves){
         ()=>addPieces(all18, [], CROSS, 7),
         ()=>addPieces(Dm.concat(triggers), CROSS, CORNERS, 4),
         ()=>{ const F2=CROSS.concat(CORNERS); const inserts=rotations("D R D' R' D' F' D F").concat(rotations("D' L' D L D F D' F'")); return addPieces(Dm.concat(inserts), F2, MIDDLE, 5); },
-        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(Dm.concat(rotations("F R D R' D' F'")), st=>all(st,F2L) && [28,30,32,34].every(i=>st[i]==='D'), 7); },
-        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(Dm.concat(rotations("R D R' D R D2 R'")), st=>all(st,F2L) && all(st,TOP_EDGES), 7); },
-        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); const placed=(st,p)=>p.map(i=>st[i]).sort().join('')===p.map(i=>SOLVED[i]).sort().join(''); return search(rotations("D R D' L' D R' D' L"), st=>all(st,F2L) && all(st,TOP_EDGES) && TOP_CORNERS.every(p=>placed(st,p)), 4); },
-        ()=>{ for(let c=0;c<4;c++){ for(let n=0; cur[29]!=='D' && n<6; n++) commit(["R'","U'",'R','U']); commit(['D']); } for(let i=0;i<3 && cur.join('')!==SOLVED;i++) commit(['D']); return cur.join('')===SOLVED; }
+        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(Dm.concat(rotations("F' R' D' R D F")), st=>all(st,F2L) && [28,30,32,34].every(i=>st[i]==='D'), 7); },
+        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(Dm.concat(rotations("R' D' R D' R' D2 R")), st=>all(st,F2L) && all(st,TOP_EDGES), 8); },
+        ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); const placed=(st,p)=>p.map(i=>st[i]).sort().join('')===p.map(i=>SOLVED[i]).sort().join(''); return search(Dm.concat(rotations("D' R' D L D' R D L'")), st=>all(st,F2L) && all(st,TOP_EDGES) && TOP_CORNERS.every(p=>placed(st,p)), 8); },
+        ()=>{ for(let c=0;c<4;c++){ for(let n=0; cur[29]!=='D' && n<6; n++) commit(['R','U',"R'","U'"]); commit(["D'"]); } for(let i=0;i<3 && cur.join('')!==SOLVED;i++) commit(["D'"]); return cur.join('')===SOLVED; }
       ];
 
       const optimizeStages = ()=>{
