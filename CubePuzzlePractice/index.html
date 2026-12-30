@@ -19,7 +19,7 @@
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin:0; padding:0; width:100%; height:100vh; height:100dvh; overflow:hidden; font-family:'Noto Sans KR','Inter',sans-serif; background:#0b0f19; color:#f1f5f9; }
     #app-root { display:flex; width:100%; height:100vh; height:100dvh; overflow:hidden; }
-    #left-panel { flex:1; min-width:0; height:100%; position:relative; background:radial-gradient(circle at 50% 45%, #1e293b 0%, #0b0f19 72%); overflow:hidden; }
+    #left-panel { flex:1; min-width:0; height:100%; position:relative; background:radial-gradient(circle at 50% 45%, #1e293b 0%, #0b0f19 72%); }
     #cube-canvas-container { width:100%; height:100%; position: relative; }
     #cube-canvas-container canvas { display:block; width:100%; height:100%; outline:none; cursor:grab; }
     #cube-canvas-container canvas:active { cursor:grabbing; }
@@ -259,7 +259,7 @@
         <p id="overlay-tip" class="text-[11px] leading-snug text-slate-200">학습 단계를 선택하거나 큐브를 섞어 보세요.</p>
       </div>
       <button id="btn-reset-camera" type="button" class="absolute top-3 left-1/2 -translate-x-1/2 px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300">시점 초기화</button>
-      <div id="big-move-indicator" class="absolute top-4 right-4 px-4 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-sky-500/40 text-center pointer-events-none transition-all duration-150 opacity-0 scale-95 shadow-2xl">
+      <div id="big-move-indicator" class="absolute top-4 right-4 z-50 px-4 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-sky-500/40 text-center pointer-events-none transition-all duration-150 opacity-0 scale-95 shadow-2xl">
         <div id="big-move-symbol" class="text-xl font-bold text-sky-400 leading-none">R</div>
         <div id="big-move-desc" class="text-[10px] text-slate-300 mt-0.5">오른쪽 올리기</div>
       </div>
@@ -270,7 +270,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.32</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.33</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
