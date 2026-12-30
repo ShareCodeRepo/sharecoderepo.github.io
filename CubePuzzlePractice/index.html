@@ -1476,7 +1476,7 @@
       const host=$('solve-moves');
       if(!solutionQueue.length){ host.innerHTML='<div class="text-slate-500">풀이 수열이 없습니다.</div>'; return; }
       if(!solutionStages.length){
-        host.onclick = (ev)=>{ const el = ev.target && ev.target.closest ? ev.target.closest('.move-chip-click') : null; if(!el) return; const idx=Number(el.dataset.moveIdx); const m=solutionQueue[idx]; if(m){ try { renderExplainForMove(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+m+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } catch(_e){} } };
+        host.onclick = (ev)=>{ const el = ev.target && ev.target.closest ? ev.target.closest('.move-chip-click') : null; if(!el) return; const idx=Number(el.dataset.moveIdx); const m=solutionQueue[idx]; if(m){ try { if(mode==='solve'){ renderSolveExplain(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+m+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } else { renderExplainForMove(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+m+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } } catch(_e){} } };
         host.innerHTML = '<div class="mb-1 text-slate-400">총 '+solutionQueue.length+'수</div>' +
           '<div class="font-mono break-words leading-6">' + solutionQueue.map((m,i)=>{
             const cls = i===highlightIndex ? 'move-chip-active' : (i<highlightIndex ? 'move-chip-done' : 'bg-slate-900 text-slate-300 border-slate-700');
