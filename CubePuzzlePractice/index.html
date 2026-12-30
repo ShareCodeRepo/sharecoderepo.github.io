@@ -285,7 +285,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.40</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.41</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -1155,7 +1155,22 @@
       return f(s,'U',0)==='Y'&&f(s,'U',2)==='Y'&&f(s,'U',6)==='Y'&&f(s,'U',8)==='Y';
     }
 
+    function _rot180(a){ return [a[8],a[7],a[6],a[5],a[4],a[3],a[2],a[1],a[0]]; }
+    // 실제 매핑(흰색=U, 노랑=D) -> 판정/솔버 기준(흰색=D, 노랑=U)으로 변환
+    function remapStateX2ForSolver(state){
+      const f = state.faces;
+      const faces = {
+        U: _rot180(f.D),
+        D: _rot180(f.U),
+        F: _rot180(f.F),
+        B: _rot180(f.B),
+        R: _rot180(f.R),
+        L: _rot180(f.L)
+      };
+      return Object.assign({}, state, { faces });
+    }
     function analyzeStage(state){
+      state = remapStateX2ForSolver(state);
       if (solved(state)) return { id:'done', label:'완성', progress:'7/7', detail:'큐브가 완성되었습니다.' };
       if (yellowCornersOriented(state)) return { id:'b7', label:'7단계 마무리', progress:'7/7', detail:'노란 코너 방향/최종 정렬만 남았습니다.' };
       if (yellowCornersPositioned(state)) return { id:'b7', label:'7단계 · 노란 코너 방향', progress:'6/7', detail:'코너 위치는 맞고 방향을 맞추면 됩니다.' };
