@@ -345,6 +345,7 @@
             <button id="btn-color-check" type="button" class="mini-btn px-2 py-1">검사</button>
             <button id="btn-color-undo" type="button" class="mini-btn px-2 py-1">되돌리기</button>
             <button id="btn-color-save" type="button" class="mini-btn px-2 py-1">저장</button>
+            <button id="btn-color-load-saved" type="button" class="mini-btn px-2 py-1">불러오기</button>
           </div>
           <p id="color-input-status" class="text-[10px] text-slate-400 mt-2"></p>
         </div>
@@ -1692,6 +1693,7 @@
       $('color-input-status').textContent='마지막 변경을 되돌렸습니다.' + (last.color ? ' ('+paintColorName(last.color)+' '+getInputColorCounts()[last.color]+'/9)' : '');
     });
     $('btn-color-save').addEventListener('click', ()=>{ saveState(); $('color-input-status').textContent='실물 큐브 입력 상태를 저장했습니다.'; });
+    $('btn-color-load-saved').addEventListener('click', ()=>{ try { const raw=localStorage.getItem(STORAGE_KEY); if(!raw){ $('color-input-status').textContent='저장된 데이터가 없습니다.'; return; } const p=JSON.parse(raw); if(p.practice && p.practice.faces){ renderColorInputFaces(clone(p.practice.faces)); buildCubeFromFaces(p.practice.faces); updatePractice(); updateCubeBadge(); $('color-input-status').textContent='저장된 실물 큐브 상태를 불러왔습니다.'; } else { $('color-input-status').textContent='실물 큐브 입력 데이터가 없습니다.'; } } catch(e){ $('color-input-status').textContent='불러오기 실패: '+e.message; } });
 
 let saveTimer=null;
     function saveStateDebounced(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveState, 250); }
