@@ -286,7 +286,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.56</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.57</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -365,9 +365,6 @@
             <button id="btn-undo" type="button" class="mini-btn">한 수 되돌리기</button>
             <button id="btn-solved" type="button" class="mini-btn">완성 상태로</button>
           </div>
-          <p id="practice-score" class="text-sm font-mono text-sky-300 mt-2">이동 0회 · 0.0초</p>
-          <p id="practice-info" class="text-[11px] text-slate-300 mt-1 break-words"></p>
-          <p class="text-[10px] text-slate-400 mt-1">키보드: R U L F D B (Shift=반시계), Space=자동, ←=되돌리기</p>
         </div>
         <div class="panel-card">
           <div class="text-[11px] font-semibold text-slate-300 mb-1">섞기 수열</div>
@@ -1022,9 +1019,7 @@
     // =========================================================================
     // 7. Practice / Solve
     // =========================================================================
-    function resetScore(active){ moveCount=0; endedAt=null; scored=active; showScore(); }
-    function showScore(){ $('practice-score').textContent = `이동 ${moveCount}회`; }
-    setInterval(()=>{ if(mode==='practice') showScore(); }, 100);
+    function resetScore(active){ moveCount=0; endedAt=null; scored=active; }
     function countMove(){ if(!scored || endedAt!==null) return; moveCount++; }
 
     function renderMoveLists(){
@@ -1046,8 +1041,6 @@
     }
     function updatePractice(){
       renderMoveLists();
-      const solved = CubeCore.isSolved(cubeState);
-      $('practice-info').textContent = (solved ? '완성 상태입니다.' : '섞인 상태입니다.') + ` 논리 이동수: ${cubeState.moveCount} · 남은 역수열: ${cubeState.history.length}`;
       $('btn-auto-beginner').textContent = autoOn ? '일시정지' : '역순 자동 되돌리기';
       $('btn-auto-beginner').disabled = cubeState.history.length===0 && !solutionQueue.length;
       $('btn-undo').disabled = cubeState.history.length===0;
@@ -1966,7 +1959,7 @@ let saveTimer=null;
         stopPlayback();
         if (mode==='practice'){
           stopAuto(); countMove();
-          practiceTurn(move, ()=>{ if(scored && endedAt===null && CubeCore.isSolved(cubeState)){ endedAt=now(); stats.totalSolves++; stats.totalMoves+=moveCount; saveState(); renderStats(); } showScore(); updatePractice(); });
+          practiceTurn(move, ()=>{ if(scored && endedAt===null && CubeCore.isSolved(cubeState)){ endedAt=now(); stats.totalSolves++; stats.totalMoves+=moveCount; saveState(); renderStats(); } updatePractice(); });
         } else {
           manualDirty = true; currentStep=0; renderSequence(-1);
           animateMove(move, ()=>{ syncAfterLogicalMove(move,'manual'); if(mode==='learn') renderExplainForMove(move,'수동 조작'); updatePractice(); }, move);
@@ -2344,8 +2337,7 @@ let saveTimer=null;
     // -------------------------------------------------------------------------
     function helpPractice(){
       const solved = CubeCore.isSolved(cubeState);
-      const score = $('practice-score') ? $('practice-score').textContent : '-';
-      const info = $('practice-info') ? $('practice-info').textContent : '';
+      const score = scored ? `이동 ${moveCount}회` : '-';
       const scrambleTxt = scrambled.length ? scrambled.map(moveLabel).join(' ') : '아직 섞지 않았습니다.';
       const body = [
         hStats([
@@ -2371,7 +2363,6 @@ let saveTimer=null;
         hSection('표시되는 내용', hList([
           `<b>섞기 수열</b>: 마지막으로 섞은 20수 — <span class="font-mono">${hEsc(hClip(scrambleTxt, 120))}</span>`,
           `<b>풀이/되돌리기 수열</b>: 현재 큐브를 완성으로 되돌리는 역수열입니다. 이미 되돌린 동작은 <b>✓</b>로 표시되고, 다음에 되돌릴 동작이 파란색으로 강조됩니다.`,
-          `<b>진행 정보</b>: ${hEsc(hClip(info || '완성 상태입니다.', 130))}`,
         ]), '📜'),
         hSection('키보드 · 기록', hList([
           `${hKbd('R')} ${hKbd('U')} ${hKbd('L')} ${hKbd('F')} ${hKbd('D')} ${hKbd('B')} 면 회전 · ${hKbd('Shift')}+키 반시계 회전`,
