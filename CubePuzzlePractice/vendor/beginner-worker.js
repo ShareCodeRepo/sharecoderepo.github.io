@@ -62,6 +62,7 @@ function optimizeMoves(moves){
       const run=(st,seq)=>{ for(const m of seq){ const p=PERM[m]; st=p.map(i=>st[i]); } return st; };
       // 조각별 facelet 번호 (URFDLB 순서)
       // 흰색(U, 위) / 노랑(D, 아래) 기준
+      const CROSS_SHAPE=[[7],[5],[1],[3]];
       const CROSS=[[7,19],[5,10],[1,46],[3,37]];
       const CORNERS=[[8,20,9],[6,18,38],[0,47,36],[2,45,11]];
       const MIDDLE=[[23,12],[21,41],[50,39],[48,14]];
@@ -73,9 +74,10 @@ function optimizeMoves(moves){
       let cur=CubeCore.toFaceletString(state).split('');
       const moves=[];
       const stages=[];
-      const stageNames=['1단계 흰색 십자가','2단계 흰색 코너','3단계 두 번째 층','4단계 노란 십자가','5단계 노란 엣지 정렬','6단계 노란 코너 위치','7단계 노란 코너 방향'];
+      const stageNames=['1단계 흰색 십자가 모양','2단계 흰색 십자가 엣지 맞추기','3단계 흰색 코너','4단계 두 번째 층','5단계 노란 십자가','6단계 노란 엣지 정렬','7단계 노란 코너 위치','8단계 노란 코너 방향'];
       const stageGoals=[
-        '흰색 엣지 4개를 맞추고 옆면 색도 일치시킵니다.',
+        '흰색 엣지 4개를 흰색 센터 주변(윗면)에 십자가 모양으로 맞춥니다.',
+        '흰색 십자가 모양을 유지하며 옆면 엣지 색을 센터와 맞춥니다.',
         '흰색 코너 4개를 넣어 1층을 완성합니다.',
         '2층 엣지 4개를 삽입합니다.',
         '윗면에 노란 십자가를 만듭니다.',
@@ -119,9 +121,10 @@ function optimizeMoves(moves){
       for(const x of ['R','L','F','B']) for(const u of ['D',"D'",'D2']) triggers.push([x,u,x+"'"],[x+"'",u,x]);
 
       const steps = [
-        ()=>addPieces(all18, [], CROSS, 7),
+        ()=>addPieces(all18, [], CROSS_SHAPE, 7),
+        ()=>addPieces(all18, CROSS_SHAPE, CROSS, 7),
         ()=>addPieces(Dm.concat(triggers), CROSS, CORNERS, 4),
-        ()=>{ const F2=CROSS.concat(CORNERS); const inserts=rotations("D R D' R' D' F' D F").concat(rotations("D' L' D L D F D' F'")); return addPieces(Dm.concat(inserts), F2, MIDDLE, 5); },
+        ()=>{ const F2=CROSS.concat(CORNERS); const inserts=rotations("D L D' L' D' F' D F").concat(rotations("D' R' D R D F D' F'")); return addPieces(Dm.concat(inserts), F2, MIDDLE, 5); },
         ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(Dm.concat(rotations("F' R' D' R D F")), st=>all(st,F2L) && [28,30,32,34].every(i=>st[i]==='D'), 7); },
         ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); return search(Dm.concat(rotations("R' D' R D' R' D2 R")), st=>all(st,F2L) && all(st,TOP_EDGES), 8); },
         ()=>{ const F2L=CROSS.concat(CORNERS).concat(MIDDLE); const placed=(st,p)=>p.map(i=>st[i]).sort().join('')===p.map(i=>SOLVED[i]).sort().join(''); return search(Dm.concat(rotations("D' R' D L D' R D L'")), st=>all(st,F2L) && all(st,TOP_EDGES) && TOP_CORNERS.every(p=>placed(st,p)), 8); },
@@ -144,7 +147,7 @@ function optimizeMoves(moves){
       }
 
       const outMoves = optimizeStages();
-      return {ok: cur.join('')===SOLVED, moves:outMoves, stages, note:(cur.join('')===SOLVED?('초보자 7단계 풀이 ('+outMoves.length+'수)'): '풀이 생성 후 검증에 실패했습니다.')};
+      return {ok: cur.join('')===SOLVED, moves:outMoves, stages, note:(cur.join('')===SOLVED?('초보자 8단계 풀이 ('+outMoves.length+'수)'): '풀이 생성 후 검증에 실패했습니다.')};
     }
 
     
