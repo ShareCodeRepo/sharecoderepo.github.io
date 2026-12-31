@@ -57,6 +57,14 @@
     }
     .cube-face-btn:hover { background: rgba(2,6,23,1); border-color:#38bdf8; }
     .cube-face-btn:active { background: #0369a1; }
+    .face-dir-labels { position:absolute; inset:0; pointer-events:none; z-index:15; overflow:hidden; }
+    .face-dir-label { position:absolute; display:none; transform:translate(-50%,-50%); min-width:20px; height:20px; padding:0 4px; border-radius:6px; border:1px solid currentColor; background:rgba(2,6,23,.82); font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.35); transition:opacity .12s ease; }
+    .face-dir-label[data-face="U"] { color:#f8fafc; }
+    .face-dir-label[data-face="D"] { color:#facc15; }
+    .face-dir-label[data-face="R"] { color:#4ade80; }
+    .face-dir-label[data-face="L"] { color:#60a5fa; }
+    .face-dir-label[data-face="F"] { color:#f87171; }
+    .face-dir-label[data-face="B"] { color:#fb923c; }
     #big-move-indicator { position: fixed; top: 16px; right: 16px; z-index: 50; transition: opacity .15s ease, transform .15s ease; }
     #right-panel { width:372px; height:100%; display:flex; flex-direction:column; padding:10px; gap:8px; overflow-y:auto; background:#0f172a; border-left:1px solid #1e293b; flex-shrink:0; }
     #right-panel::-webkit-scrollbar { width:5px; } #right-panel::-webkit-scrollbar-thumb { background:#334155; border-radius:9999px; }
@@ -81,6 +89,8 @@
     .mini-btn { padding:6px 6px; border-radius:8px; background:#1e293b; border:1px solid #334155; font-size:11px; color:#fff; }
     .collapse-head { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0; border:0; background:transparent; color:inherit; cursor:pointer; text-align:left; }
     .collapse-head:hover { filter:brightness(1.15); }
+    .solve-stage-meta-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:4px; }
+    .solve-auto-collapse { display:inline-flex; align-items:center; gap:4px; font-size:10px; color:#cbd5e1; cursor:pointer; user-select:none; }
     .mini-btn:hover { background:#334155; } .mini-btn:disabled { opacity:.4; cursor:not-allowed; }
     input[type="range"] { accent-color:#38bdf8; }
     [hidden] { display: none !important; }
@@ -280,6 +290,14 @@
             <button id="btn-face-d2" type="button" class="cube-face-btn">D2</button>
           </div>
         </div>
+        <div id="face-direction-labels" class="face-dir-labels" hidden aria-hidden="true">
+          <span class="face-dir-label" data-face="U">U</span>
+          <span class="face-dir-label" data-face="D">D</span>
+          <span class="face-dir-label" data-face="R">R</span>
+          <span class="face-dir-label" data-face="L">L</span>
+          <span class="face-dir-label" data-face="F">F</span>
+          <span class="face-dir-label" data-face="B">B</span>
+        </div>
       </div>
       <div id="tip-overlay" class="absolute top-3 left-3 max-w-[400px] bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 shadow-xl pointer-events-none">
         <div class="flex items-center gap-1.5 mb-0.5">
@@ -301,7 +319,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.58</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.62</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -322,6 +340,10 @@
             <input id="speed-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="flex-1 h-1.5 cursor-pointer" />
             <span id="speed-value" class="text-[11px] font-mono text-sky-400 w-8 text-right">1.0x</span>
           </div>
+        <label class="flex items-center gap-1.5 mt-2 px-0.5 text-[10px] text-slate-300 select-none cursor-pointer">
+          <input id="chk-face-labels" type="checkbox" class="accent-amber-400">
+          면 방향 라벨 표시
+        </label>
       </div>
 
       <section id="panel-learn" class="flex flex-col gap-2">
@@ -404,7 +426,13 @@
           </div>
           <label class="flex items-center gap-1.5 mt-2 text-[10px] text-slate-300 select-none cursor-pointer"><input id="chk-stage-stop" type="checkbox" class="accent-amber-400"> 단계가 끝날 때마다 멈추기</label>
           <p id="solve-status" class="text-[11px] text-slate-300 mt-2">대기 중</p>
-          <p id="solve-stage-info" class="text-[10px] text-amber-200/90 mt-1"></p>
+          <div class="solve-stage-meta-row">
+            <p id="solve-stage-info" class="text-[10px] text-amber-200/90"></p>
+            <label id="solve-auto-collapse-wrap" class="solve-auto-collapse" hidden>
+              <input id="chk-auto-collapse" type="checkbox" class="accent-amber-400">
+              <span>현재 단계만 펼치기</span>
+            </label>
+          </div>
           <p id="solve-explain" class="text-[10px] text-sky-200/90 mt-1"></p>
           <div id="solve-moves" class="text-[10px] text-slate-400 mt-1 space-y-1 max-h-52 overflow-auto pr-1"></div>
         </div>
@@ -708,6 +736,44 @@
     let threeReady = false;
     let contextLost = false;
     const DEFAULT_CAM_POS = { x:5.6, y:4.6, z:6.4 };
+    let showFaceDirectionLabels = false;
+    const FACE_DIR_DEFS = [
+      { key:'U', normal:[0,1,0] },
+      { key:'D', normal:[0,-1,0] },
+      { key:'R', normal:[1,0,0] },
+      { key:'L', normal:[-1,0,0] },
+      { key:'F', normal:[0,0,1] },
+      { key:'B', normal:[0,0,-1] }
+    ];
+    const _faceDirEls = {};
+    const _faceDirAnchor = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+    const _faceDirToCam = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+    function updateFaceDirectionLabels(){
+      if (!threeReady || !camera || !renderer) return;
+      const host = $('face-direction-labels');
+      if (!host || host.hidden) return;
+      const w = container.clientWidth || renderer.domElement.clientWidth;
+      const h = container.clientHeight || renderer.domElement.clientHeight;
+      if (!w || !h || !_faceDirAnchor || !_faceDirToCam) return;
+      for (const def of FACE_DIR_DEFS){
+        const el = _faceDirEls[def.key];
+        if (!el) continue;
+        const nx = def.normal[0], ny = def.normal[1], nz = def.normal[2];
+        const anchor = _faceDirAnchor.set(nx * 1.58, ny * 1.58, nz * 1.58);
+        if (cubeRoot) cubeRoot.localToWorld(anchor);
+        const toCam = _faceDirToCam.copy(camera.position).sub(anchor).normalize();
+        const facing = toCam.x * nx + toCam.y * ny + toCam.z * nz;
+        if (facing <= 0.06) { el.style.display = 'none'; continue; }
+        anchor.project(camera);
+        const x = (anchor.x * 0.5 + 0.5) * w;
+        const y = (-anchor.y * 0.5 + 0.5) * h;
+        if (anchor.z > 1 || x < -24 || x > w + 24 || y < -24 || y > h + 24) { el.style.display = 'none'; continue; }
+        el.style.display = 'flex';
+        el.style.left = Math.max(14, Math.min(w - 14, x)) + 'px';
+        el.style.top = Math.max(14, Math.min(h - 14, y)) + 'px';
+        el.style.opacity = facing > 0.28 ? '1' : '0.6';
+      }
+    }
     const CUBIE_SIZE = 0.96; const SPACING = 1.02; const CORE_COLOR = 0x0f172a;
     const STICKER_COLORS = { right:0x16a34a, left:0x2563eb, up:0xf8fafc, down:0xfacc15, front:0xef4444, back:0xf97316 };
     let materialsMap = null;
@@ -855,6 +921,9 @@
     let solutionIndex = 0;
     let solutionSource = '';
     let solutionStages = [];
+    const collapsedSolveStages = new Set();
+    let autoCollapseSolveStages = false;
+    let _lastAutoCollapseActiveKey = undefined;
     let activeSolveStage = 0;
     let autoOn = false; let autoTimer = null;
 
@@ -1576,6 +1645,8 @@
       solutionQueue = (moves||[]).slice();
       solutionIndex=0;
       solutionSource=source;
+      collapsedSolveStages.clear();
+      _lastAutoCollapseActiveKey = undefined;
       solutionStages = Array.isArray(stages) ? stages.map((st,i)=>({
         id: st.id || ('s'+(i+1)),
         name: st.name || ('단계 '+(i+1)),
@@ -1609,6 +1680,8 @@
     }
     function renderSolutionMoves(highlightIndex=-1){
       const host=$('solve-moves');
+      const autoWrap=$('solve-auto-collapse-wrap');
+      if(autoWrap) autoWrap.hidden = !(solutionQueue.length && solutionStages.length);
       if(!solutionQueue.length){ host.innerHTML='<div class="text-slate-500">풀이 수열이 없습니다.</div>'; return; }
       if(!solutionStages.length){
         host.onclick = (ev)=>{ const el = ev.target && ev.target.closest ? ev.target.closest('.move-chip-click') : null; if(!el) return; const idx=Number(el.dataset.moveIdx); const m=solutionQueue[idx]; if(m){ try { if(mode==='solve'){ renderSolveExplain(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+moveLabel(m)+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } else { renderExplainForMove(m, '풀이 수열 '+(idx+1)+'번째 동작'); $('solve-status').textContent='미리보기: '+(idx+1)+'번째 '+moveLabel(m)+' ('+(MOVE_DESCRIPTIONS[m]||m)+')'; } } catch(_e){} } };
@@ -1619,20 +1692,37 @@
           }).join('') + '</div>';
         return;
       }
+      host.onclick = null;
       const ranges=flatStageRanges();
       host.innerHTML='';
       const total=document.createElement('div');
       total.className='text-slate-400 mb-1';
-      total.textContent='총 '+solutionQueue.length+'수 · '+solutionStages.length+'단계';
+      total.textContent='총 '+solutionQueue.length+'수 · '+solutionStages.length+'단계 (단계 제목을 클릭해 접기/펼치기)';
       host.appendChild(total);
       const highlightedRange = highlightIndex>=0 ? (ranges.find(x=>highlightIndex>=x.start && highlightIndex<x.end) || null) : null;
       const activeIdx = highlightedRange ? (highlightedRange.tail ? solutionStages.length : highlightedRange.idx) : activeSolveStage;
+      const activeStageKey = activeIdx < solutionStages.length ? String(activeIdx) : null;
+      if (autoCollapseSolveStages && activeStageKey !== _lastAutoCollapseActiveKey) {
+        collapsedSolveStages.clear();
+        for (const r of ranges) {
+          const key = r.tail ? 'tail' : String(r.idx);
+          if (key !== activeStageKey) collapsedSolveStages.add(key);
+        }
+        _lastAutoCollapseActiveKey = activeStageKey;
+      } else if (!autoCollapseSolveStages) {
+        _lastAutoCollapseActiveKey = undefined;
+      }
       ranges.forEach((r)=>{
         const st = r.tail ? {name:'기타/남은 수열', goal:'단계 분류에 포함되지 않은 수열', ok:true} : solutionStages[r.idx];
+        const stageKey = r.tail ? 'tail' : String(r.idx);
+        const collapsed = collapsedSolveStages.has(stageKey);
         const wrap=document.createElement('div');
         wrap.className='border border-slate-700/70 rounded-md p-2 bg-slate-950/30';
-        const head=document.createElement('div');
-        head.className='flex items-center justify-between gap-2 mb-1';
+        const head=document.createElement('button');
+        head.type='button';
+        head.className='collapse-head';
+        head.title='단계 접기/펼치기';
+        head.setAttribute('aria-expanded', String(!collapsed));
         const title=document.createElement('div');
         title.className='text-[11px] font-semibold ' + (st.ok===false ? 'text-rose-300' : 'text-slate-200');
         title.textContent = st.name + ' (' + (r.end-r.start) + '수)';
@@ -1641,7 +1731,26 @@
         const done = !r.tail && !active && (r.idx < activeIdx || activeIdx >= solutionStages.length);
         badge.className='text-[10px] px-1.5 py-0.5 rounded border ' + (active ? 'border-amber-400/60 text-amber-200 bg-amber-500/10' : (done ? 'border-emerald-500/50 text-emerald-300 bg-emerald-500/10' : 'border-slate-700 text-slate-500'));
         badge.textContent = active ? '현재' : (st.ok===false ? '실패' : (done ? '완료' : '대기'));
-        head.appendChild(title); head.appendChild(badge);
+        const icon=document.createElement('span');
+        icon.className='text-[10px] text-slate-400';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = collapsed ? '▸' : '▾';
+        const meta=document.createElement('span');
+        meta.style.cssText='display:flex;align-items:center;gap:6px;flex-shrink:0';
+        meta.append(badge, icon);
+        head.append(title, meta);
+        const body=document.createElement('div');
+        body.id = 'solve-stage-body-' + stageKey;
+        body.className='mt-1';
+        body.hidden = collapsed;
+        head.setAttribute('aria-controls', body.id);
+        head.addEventListener('click', ()=>{
+          const nowCollapsed = !collapsedSolveStages.has(stageKey);
+          if (nowCollapsed) collapsedSolveStages.add(stageKey); else collapsedSolveStages.delete(stageKey);
+          body.hidden = nowCollapsed;
+          icon.textContent = nowCollapsed ? '▸' : '▾';
+          head.setAttribute('aria-expanded', String(!nowCollapsed));
+        });
         const goal=document.createElement('div');
         goal.className='text-[10px] text-slate-400 mb-1';
         goal.textContent=st.goal || '';
@@ -1661,7 +1770,9 @@
           chips.appendChild(sp);
         }
         if(r.end===r.start){ const none=document.createElement('span'); none.className='text-slate-500'; none.textContent='(수열 없음)'; chips.appendChild(none); }
-        wrap.appendChild(head); if(st.goal) wrap.appendChild(goal); wrap.appendChild(chips);
+        if(st.goal) body.appendChild(goal);
+        body.appendChild(chips);
+        wrap.appendChild(head); wrap.appendChild(body);
         host.appendChild(wrap);
       });
       // scroll active into view
@@ -1768,19 +1879,39 @@
       $('solve-stage-info').textContent = '추천: ' + (recommendLessonId(st.id));
       syncActiveStageWithAnalysis(st);
     });
-    $('btn-solve-beginner').addEventListener('click', async ()=>{
-      const st = analyzeStage(cubeState);
+    let _beginnerSolveSeq = 0;
+    async function generateBeginnerSolution(options={}){
+      const runSeq = ++_beginnerSolveSeq;
+      const target = cloneState(cubeState);
+      const st = analyzeStage(target);
       $('solve-status').textContent = '상태 분석: '+st.label+' ('+st.progress+') · 초보자 풀이 계산 중...';
       await new Promise(r=>setTimeout(r, 20));
       try {
-        const res = await solveByBeginnerState(cubeState);
+        const res = await solveByBeginnerState(target);
+        if (runSeq !== _beginnerSolveSeq) return;
         const moves = (res && res.moves) || [];
         const stages = (res && res.stages) || [];
         setSolution(moves, res ? res.source : 'beginner', st.label + ' 기준 · ' + ((res && res.note) || ''), stages);
         syncActiveStageWithAnalysis(st);
+        if (options.trigger === 'load') {
+          $('color-input-status').textContent = 'JSON 파일에서 큐브 상태를 불러와 초보자 풀이를 자동으로 생성했습니다.';
+        }
       } catch (e) {
+        if (runSeq !== _beginnerSolveSeq) return;
         $('solve-status').textContent = '초보자 풀이 계산 실패: ' + (e && e.message ? e.message : e);
+        if (options.trigger === 'load') {
+          $('color-input-status').textContent = 'JSON 파일에서 불러왔지만 초보자 풀이 자동 생성에 실패했습니다: ' + (e && e.message ? e.message : e);
+        }
       }
+    }
+    $('btn-solve-beginner').addEventListener('click', async ()=>{
+      await generateBeginnerSolution();
+    });
+    $('chk-auto-collapse').addEventListener('change', e=>{
+      autoCollapseSolveStages = !!e.target.checked;
+      _lastAutoCollapseActiveKey = undefined;
+      if (!autoCollapseSolveStages) collapsedSolveStages.clear();
+      renderSolutionMoves(-1);
     });
     $('btn-solve-kociemba').addEventListener('click', async ()=>{
       $('solve-status').textContent='Kociemba 풀이 요청 중...';
@@ -1830,7 +1961,8 @@
       reader.onload = ()=>{
         try {
           applyLoadedStateJSON(String(reader.result));
-          $('color-input-status').textContent='JSON 파일에서 실물 큐브 입력 상태를 불러왔습니다.';
+          $('color-input-status').textContent='JSON 파일에서 실물 큐브 입력 상태를 불러왔습니다. 초보자 풀이를 자동으로 생성하는 중...';
+          if (mode === 'solve') generateBeginnerSolution({trigger:'load'});
         } catch(err) {
           $('color-input-status').textContent='불러오기 실패: '+(err && err.message ? err.message : err);
         }
@@ -1997,6 +2129,13 @@ let saveTimer=null;
     $('btn-reset-camera').addEventListener('click', ()=>{ if(!threeReady) return; camera.position.set(DEFAULT_CAM_POS.x,DEFAULT_CAM_POS.y,DEFAULT_CAM_POS.z); controls.target.set(0,0,0); controls.update(); });
     $('tip-overlay').addEventListener('click', ()=>{ $('tip-overlay').classList.toggle('expanded'); });
     $('speed-slider').addEventListener('input', e=>{ animationSpeed=parseFloat(e.target.value); $('speed-value').textContent=animationSpeed.toFixed(1)+'x'; saveStateDebounced(); });
+    document.querySelectorAll('#face-direction-labels .face-dir-label').forEach(el=>{ _faceDirEls[el.dataset.face]=el; });
+    $('chk-face-labels').addEventListener('change', e=>{
+      showFaceDirectionLabels = !!e.target.checked;
+      const host = $('face-direction-labels');
+      if (host) host.hidden = !showFaceDirectionLabels;
+      if (showFaceDirectionLabels) updateFaceDirectionLabels();
+    });
 
     // Manual moves
     document.querySelectorAll('.manual-btn').forEach(btn=>{
@@ -2367,6 +2506,7 @@ let saveTimer=null;
           `${hKbd('Space')} 재생 / 일시정지 · ${hKbd('←')} 이전 동작 · ${hKbd('→')} 다음 동작`,
           `${hKbd('R')} ${hKbd('U')} ${hKbd('L')} ${hKbd('F')} ${hKbd('D')} ${hKbd('B')} 해당 면 90° 회전 · ${hKbd('Shift')}+키 반시계(′) 회전`,
           `3D 화면 <b>드래그</b>로 시점 회전, <b>휠</b>로 확대/축소, <b>시점 초기화</b> 버튼으로 카메라를 원래 위치로 되돌립니다.`,
+          `우측 패널의 <b>면 방향 라벨 표시</b>를 체크하면 현재 시점에서 보이는 큐브 면에 방향 기호(<code>U D F B L R</code>)가 표시됩니다.`,
           `오른쪽 아래 <b>수동 회전</b> 버튼은 논리 상태와 3D가 함께 움직입니다. (연습·자동 풀이 탭에서는 숨김)`,
         ]), '⌨️'),
         hCallout(`<b>알아두기</b> 학습 단계를 바꾸면 큐브가 예시 상태로 재설정됩니다. 직접 섞은 큐브를 풀어 보려면 <b>연습</b> 또는 <b>자동 풀이</b> 탭을 사용하세요.`),
@@ -2413,7 +2553,7 @@ let saveTimer=null;
           `${hKbd('R')} ${hKbd('U')} ${hKbd('L')} ${hKbd('F')} ${hKbd('D')} ${hKbd('B')} 면 회전 · ${hKbd('Shift')}+키 반시계 회전`,
           `${hKbd('Space')} 역순 자동 되돌리기 시작/일시정지 · ${hKbd('←')} 한 수 되돌리기`,
           `<b>기록</b>은 첫 수동 이동에서 시작해 완성 순간 멈춥니다. 되돌리기는 기록의 이동 횟수를 늘리지 않으며, 논리 이동 수는 줄어듭니다.`,
-          `3D <b>드래그</b> 회전 · <b>휠</b> 확대/축소 · <b>시점 초기화</b>로 카메라를 되돌릴 수 있습니다.`,
+          `3D <b>드래그</b> 회전 · <b>휠</b> 확대/축소 · <b>시점 초기화</b>로 카메라를 되돌릴 수 있습니다. 우측 패널의 <b>면 방향 라벨 표시</b>로 현재 보이는 면의 방향 기호(<code>U D F B L R</code>)를 표시할 수 있습니다.`,
           `현재 큐브·이동 이력·기록은 자동 저장되어 새로고침 후에도 이어집니다.`,
         ]), '⌨️'),
         hCallout(`<b>팁</b> 더 짧은 풀이나 단계별 풀이가 필요하면 <b>자동 풀이</b> 탭에서 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 사용하세요. 실물 큐브의 현재 색 배치는 같은 탭의 <b>실물 큐브 입력</b>에 옮길 수 있습니다.`),
@@ -2473,6 +2613,8 @@ let saveTimer=null;
           `<b>단계가 끝날 때마다 멈추기</b>를 켜 두면 각 단계가 끝나는 지점에서 자동으로 멈춥니다. <b>현재 단계 재생</b>으로 그 단계 구간만 이어서 재생할 수 있습니다.`,
           `<b>이전 단계</b> / <b>다음 단계</b>는 재생하지 않고 해당 단계의 시작 위치로 이동만 합니다. 이동한 뒤 <b>현재 단계 재생</b>을 누르세요. <b>전체 재생</b>은 현재 위치부터 수열 끝까지 연속 재생하고, <b>정지</b>로 멈춥니다.`,
           `재생 중에는 3D 큐브와 함께 현재 동작 설명이 표시되고, 수열 칩은 완료(어두움)·현재(파란색)·대기 상태로 바뀝니다. 수열 칩을 클릭하면 그 동작의 상세 해설을 <b>학습 탭</b> 해설 패널에 표시합니다.`,
+          `풀이 단계 카드의 제목을 클릭하면 해당 단계를 접거나 다시 펼칠 수 있습니다(▾ 펼침 / ▸ 접힘). 접은 상태는 재생 중에도 유지됩니다.`,
+          `단계별 풀이 정보 옆의 <b>현재 단계만 펼치기</b> 체크박스를 켜면 현재 단계만 펼쳐지고 완료·대기 단계는 자동으로 접힙니다. 현재 단계가 바뀌면 이전 단계가 접히고 새 단계가 펼쳐지며, 체크 상태에서도 단계 제목을 클릭해 잠시 펼쳐 볼 수 있습니다.`,
         ], true), '🧭'),
         hSection('자동 풀이 버튼 설명', hList([
           `<b>현재 상태 분석</b>: 현재 큐브를 초급 8단계 기준으로 분석해 진행 상태와 추천 레슨을 표시합니다.`,
@@ -2489,7 +2631,7 @@ let saveTimer=null;
           `다른 색으로 바꾸려면 <b>지우개(×)</b>로 기존 칸을 비운 뒤 원하는 색을 칠합니다. 빈칸은 어두운 회색으로 표시되며, <b>되돌리기</b>로 최근 칸 변경을 하나씩 취소할 수 있습니다.`,
           `<b>검사</b>로 규칙에 맞는지 확인하고, 통과하면 <b>입력 적용</b>을 누릅니다. 적용하면 3D 큐브와 논리 상태가 입력판대로 바뀌고 이동 이력·기존 풀이 수열·연습 기록이 초기화됩니다.`,
           `적용 후 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 눌러 현재 큐브 기준 풀이를 만드세요.`,
-          `<b>저장</b>은 현재 큐브 상태를 <code>rubiks-cube-state.json</code> 파일로 다운로드하고, <b>불러오기</b>는 저장한 JSON 파일을 선택해 큐브 면·이동 이력·학습 설정·통계를 복원합니다. 통계 탭의 <b>JSON 내보내기/가져오기</b>와 같은 파일 형식이라 서로 바꿔 쓸 수 있습니다.`,
+          `<b>저장</b>은 현재 큐브 상태를 <code>rubiks-cube-state.json</code> 파일로 다운로드하고, <b>불러오기</b>는 저장한 JSON 파일을 선택해 큐브 면·이동 이력·학습 설정·통계를 복원합니다. 불러오기가 끝나면 불러온 큐브 기준으로 <b>초보자 풀이를 자동으로(비동기로) 생성</b>합니다. 통계 탭의 <b>JSON 내보내기/가져오기</b>와 같은 파일 형식이라 서로 바꿔 쓸 수 있습니다.`,
           `<b>실물 큐브 입력</b> 제목을 클릭하면 이 섹션을 접거나 다시 펼칠 수 있습니다.`,
         ], true), '🎨'),
         hCallout(`<b>검사 항목</b> 빈칸 개수 · 6색 각 9개 · 센터 고정 · 실제로 존재하는 조각인지/중복 조각 여부 · 코너 꼬임 합(3의 배수) · 엣지 뒤집힘(짝수) · 코너/엣지 순열 홀짝 일치. “검사 실패: …” 메시지에 표시된 문제를 수정하세요.`, 'warn'),
@@ -2806,7 +2948,7 @@ let saveTimer=null;
       try { selfTest(); } catch(err) { stats.selfTest = '실패: ' + err.message; renderStats(); }
       try { renderColorInputFaces(clone(cubeState.faces)); } catch(err) { console.error(err); }
 
-      function loop(){ requestAnimationFrame(loop); if (threeReady && !contextLost && !document.hidden) { controls.update(); renderer.render(scene,camera); } }
+      function loop(){ requestAnimationFrame(loop); if (threeReady && !contextLost && !document.hidden) { controls.update(); renderer.render(scene,camera); if (showFaceDirectionLabels) updateFaceDirectionLabels(); } }
       loop();
     }
 
