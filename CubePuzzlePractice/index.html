@@ -286,7 +286,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.55</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.56</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -412,9 +412,10 @@
             <button id="btn-color-reset" type="button" class="mini-btn px-2 py-1">완성 상태로</button>
             <button id="btn-color-check" type="button" class="mini-btn px-2 py-1">검사</button>
             <button id="btn-color-undo" type="button" class="mini-btn px-2 py-1">되돌리기</button>
-            <button id="btn-color-save" type="button" class="mini-btn px-2 py-1">저장</button>
-            <button id="btn-color-load-saved" type="button" class="mini-btn px-2 py-1">불러오기</button>
+            <button id="btn-color-save" type="button" class="mini-btn px-2 py-1" title="현재 큐브 상태를 JSON 파일로 저장 (rubiks-cube-state.json)">저장</button>
+            <button id="btn-color-load-saved" type="button" class="mini-btn px-2 py-1" title="저장한 JSON 파일에서 큐브 상태 불러오기">불러오기</button>
           </div>
+          <input id="color-json-file" type="file" accept="application/json,.json" class="hidden" />
           <p id="color-input-status" class="text-[10px] text-slate-400 mt-2"></p>
         </div>
       </section>
@@ -1771,15 +1772,51 @@
       updateColorPaletteCounts();
       $('color-input-status').textContent='마지막 변경을 되돌렸습니다.' + (last.color ? ' ('+paintColorName(last.color)+' '+getInputColorCounts()[last.color]+'/9)' : '');
     });
-    $('btn-color-save').addEventListener('click', ()=>{ saveState(); $('color-input-status').textContent='실물 큐브 입력 상태를 저장했습니다.'; });
-    $('btn-color-load-saved').addEventListener('click', ()=>{ try { const raw=localStorage.getItem(STORAGE_KEY); if(!raw){ $('color-input-status').textContent='저장된 데이터가 없습니다.'; return; } const p=JSON.parse(raw); if(p.practice && p.practice.faces){ renderColorInputFaces(clone(p.practice.faces)); buildCubeFromFaces(p.practice.faces); updatePractice(); updateCubeBadge(); $('color-input-status').textContent='저장된 실물 큐브 상태를 불러왔습니다.'; } else { $('color-input-status').textContent='실물 큐브 입력 데이터가 없습니다.'; } } catch(e){ $('color-input-status').textContent='불러오기 실패: '+e.message; } });
+    $('btn-color-save').addEventListener('click', ()=>{
+      try {
+        const payload = buildStatePayload();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        downloadStateJSON(payload);
+        $('color-input-status').textContent='실물 큐브 입력 상태를 JSON 파일로 저장했습니다. ('+STATE_JSON_FILENAME+')';
+      } catch(e) {
+        $('color-input-status').textContent='저장 실패: '+e.message;
+      }
+    });
+    $('btn-color-load-saved').addEventListener('click', ()=>{ $('color-json-file').click(); });
+    $('color-json-file').addEventListener('change', e=>{
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try {
+          applyLoadedStateJSON(String(reader.result));
+          $('color-input-status').textContent='JSON 파일에서 실물 큐브 입력 상태를 불러왔습니다.';
+        } catch(err) {
+          $('color-input-status').textContent='불러오기 실패: '+(err && err.message ? err.message : err);
+        }
+      };
+      reader.onerror = ()=>{ $('color-input-status').textContent='불러오기 실패: 파일을 읽을 수 없습니다.'; };
+      reader.readAsText(f);
+    });
 
 let saveTimer=null;
     function saveStateDebounced(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveState, 250); }
-    
+    const STATE_JSON_FILENAME = 'rubiks-cube-state.json';
+    function buildStatePayload(){
+      return { version:1, savedAt:new Date().toISOString(), settings:{animationSpeed}, learning:{course:currentCourse, lessonId:currentLesson.id}, practice:{faces:cubeState.faces, history:cubeState.history, scrambled, moveCount:cubeState.moveCount}, stats };
+    }
+    function downloadStateJSON(payload = buildStatePayload()){
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = STATE_JSON_FILENAME;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    }
     function saveState(){
       try{
-        const payload = { version:1, savedAt:new Date().toISOString(), settings:{animationSpeed}, learning:{course:currentCourse, lessonId:currentLesson.id}, practice:{faces:cubeState.faces, history:cubeState.history, scrambled, moveCount:cubeState.moveCount}, stats };
+        const payload = buildStatePayload();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         $('storage-status').textContent = '저장됨: ' + new Date().toLocaleTimeString();
       }catch(e){ $('storage-status').textContent = '저장 실패: ' + e.message; }
@@ -1798,6 +1835,30 @@ let saveTimer=null;
     }
     function exportState(){ const data=localStorage.getItem(STORAGE_KEY) || JSON.stringify({version:1,cube:cubeState,stats}); const blob=new Blob([data],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='rubiks-cube-state.json'; a.click(); URL.revokeObjectURL(a.href); }
     function importState(file){ const reader=new FileReader(); reader.onload=()=>{ try{ const p=JSON.parse(String(reader.result)); if(p.practice && p.practice.faces){ const v=validateFaces(p.practice.faces); if(!v.ok) throw new Error(v.errors.join(' / ')); } localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); loadState(); rebuildVisualFromLogical(); renderLesson(); updatePractice(); renderStats(); $('storage-status').textContent='가져오기 완료'; }catch(e){ $('storage-status').textContent='가져오기 실패: '+e.message; } }; reader.readAsText(file); }
+    function applyLoadedStateJSON(text){
+      const p = JSON.parse(String(text));
+      let faces = p && p.practice && p.practice.faces;
+      let payload = p;
+      // 예전/대체 형식({cube:{faces,...}})도 허용
+      if (!faces && p && p.cube && p.cube.faces){
+        faces = p.cube.faces;
+        payload = { version:p.version||1, savedAt:p.savedAt||new Date().toISOString(), practice:{ faces, history:Array.isArray(p.cube.history)?p.cube.history:[], moveCount:p.cube.moveCount||0, scrambled:[] }, stats:p.stats };
+      }
+      if (!faces) throw new Error('JSON 파일에 큐브 면 데이터(practice.faces)가 없습니다.');
+      const v = validateFaces(faces);
+      if (!v.ok) throw new Error(v.errors.join(' / '));
+      stopPlayback(); stopAuto();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      loadState();
+      solutionQueue=[]; solutionIndex=0; solutionStages=[]; activeSolveStage=0;
+      rebuildVisualFromLogical();
+      renderLesson();
+      updatePractice();
+      renderStats();
+      renderSolutionMoves(-1);
+      _inputUndoStack=[];
+      renderColorInputFaces(clone(cubeState.faces));
+    }
 
     // =========================================================================
     // 10. Visual sync / helpers
@@ -2392,6 +2453,7 @@ let saveTimer=null;
           `다른 색으로 바꾸려면 <b>지우개(×)</b>로 기존 칸을 비운 뒤 원하는 색을 칠합니다. 빈칸은 어두운 회색으로 표시되며, <b>되돌리기</b>로 최근 칸 변경을 하나씩 취소할 수 있습니다.`,
           `<b>검사</b>로 규칙에 맞는지 확인하고, 통과하면 <b>입력 적용</b>을 누릅니다. 적용하면 3D 큐브와 논리 상태가 입력판대로 바뀌고 이동 이력·기존 풀이 수열·연습 기록이 초기화됩니다.`,
           `적용 후 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 눌러 현재 큐브 기준 풀이를 만드세요.`,
+          `<b>저장</b>은 현재 큐브 상태를 <code>rubiks-cube-state.json</code> 파일로 다운로드하고, <b>불러오기</b>는 저장한 JSON 파일을 선택해 큐브 면·이동 이력·학습 설정·통계를 복원합니다. 통계 탭의 <b>JSON 내보내기/가져오기</b>와 같은 파일 형식이라 서로 바꿔 쓸 수 있습니다.`,
         ], true), '🎨'),
         hCallout(`<b>검사 항목</b> 빈칸 개수 · 6색 각 9개 · 센터 고정 · 실제로 존재하는 조각인지/중복 조각 여부 · 코너 꼬임 합(3의 배수) · 엣지 뒤집힘(짝수) · 코너/엣지 순열 홀짝 일치. “검사 실패: …” 메시지에 표시된 문제를 수정하세요.`, 'warn'),
         hSection('문제 해결', hList([
@@ -2400,6 +2462,7 @@ let saveTimer=null;
           `<b>"큐브 상태가 유효하지 않습니다"가 나와요</b>: 큐브 상태가 물리적으로 만들 수 없는 배치입니다. 실물 입력이라면 <b>검사</b>에서 오류를 확인해 수정하세요.`,
           `<b>풀이가 현재 큐브와 맞지 않아요</b>: 풀이는 생성 시점의 큐브 상태를 기준으로 합니다. 그 뒤에 큐브를 직접 돌리거나 섞었다면 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 다시 눌러 새로 만드세요.`,
           `<b>3D와 입력판이 달라요</b>: <b>현재 큐브 불러오기</b>로 현재 논리 상태를 입력판에 다시 불러오세요.`,
+          `<b>JSON 불러오기에 실패해요</b>: <b>저장</b> 또는 통계 탭의 <b>JSON 내보내기</b>로 받은 파일인지, 큐브 면 데이터(<code>practice.faces</code>)가 유효한지 확인하세요.`,
         ]), '🛠️'),
       ].join('');
       return {
