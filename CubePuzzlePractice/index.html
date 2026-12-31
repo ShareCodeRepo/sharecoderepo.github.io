@@ -65,6 +65,9 @@
     .face-dir-label[data-face="L"] { color:#60a5fa; }
     .face-dir-label[data-face="F"] { color:#f87171; }
     .face-dir-label[data-face="B"] { color:#fb923c; }
+    @media (min-width: 761px) {
+      .face-dir-label { min-width:26px; height:26px; padding:0 6px; border-radius:7px; font-size:13px; }
+    }
     #big-move-indicator { position: fixed; top: 16px; right: 16px; z-index: 50; transition: opacity .15s ease, transform .15s ease; }
     #right-panel { width:372px; height:100%; display:flex; flex-direction:column; padding:10px; gap:8px; overflow-y:auto; background:#0f172a; border-left:1px solid #1e293b; flex-shrink:0; }
     #right-panel::-webkit-scrollbar { width:5px; } #right-panel::-webkit-scrollbar-thumb { background:#334155; border-radius:9999px; }
@@ -319,12 +322,18 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.62</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.64</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
         </div>
-        <p class="text-[10px] text-slate-400 mt-1">초급 8단계 + CFOP · 초보자/상태기반 풀이</p>
+        <div class="flex items-center justify-between gap-2 mt-1">
+          <p class="text-[10px] text-slate-400 min-w-0">초급 8단계 + CFOP · 초보자/상태기반 풀이</p>
+          <label class="flex items-center gap-1 text-[10px] text-slate-300 select-none cursor-pointer shrink-0">
+            <input id="chk-face-labels" type="checkbox" class="accent-amber-400">
+            큐브면 방향 보기
+          </label>
+        </div>
       </div>
 
       <div class="grid grid-cols-4 gap-1" role="tablist" aria-label="메뉴">
@@ -340,10 +349,6 @@
             <input id="speed-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="flex-1 h-1.5 cursor-pointer" />
             <span id="speed-value" class="text-[11px] font-mono text-sky-400 w-8 text-right">1.0x</span>
           </div>
-        <label class="flex items-center gap-1.5 mt-2 px-0.5 text-[10px] text-slate-300 select-none cursor-pointer">
-          <input id="chk-face-labels" type="checkbox" class="accent-amber-400">
-          면 방향 라벨 표시
-        </label>
       </div>
 
       <section id="panel-learn" class="flex flex-col gap-2">
@@ -2506,7 +2511,7 @@ let saveTimer=null;
           `${hKbd('Space')} 재생 / 일시정지 · ${hKbd('←')} 이전 동작 · ${hKbd('→')} 다음 동작`,
           `${hKbd('R')} ${hKbd('U')} ${hKbd('L')} ${hKbd('F')} ${hKbd('D')} ${hKbd('B')} 해당 면 90° 회전 · ${hKbd('Shift')}+키 반시계(′) 회전`,
           `3D 화면 <b>드래그</b>로 시점 회전, <b>휠</b>로 확대/축소, <b>시점 초기화</b> 버튼으로 카메라를 원래 위치로 되돌립니다.`,
-          `우측 패널의 <b>면 방향 라벨 표시</b>를 체크하면 현재 시점에서 보이는 큐브 면에 방향 기호(<code>U D F B L R</code>)가 표시됩니다.`,
+          `우측 패널 상단의 <b>큐브면 방향 보기</b>를 체크하면 현재 시점에서 보이는 큐브 면에 방향 기호(<code>U D F B L R</code>)가 표시됩니다.`,
           `오른쪽 아래 <b>수동 회전</b> 버튼은 논리 상태와 3D가 함께 움직입니다. (연습·자동 풀이 탭에서는 숨김)`,
         ]), '⌨️'),
         hCallout(`<b>알아두기</b> 학습 단계를 바꾸면 큐브가 예시 상태로 재설정됩니다. 직접 섞은 큐브를 풀어 보려면 <b>연습</b> 또는 <b>자동 풀이</b> 탭을 사용하세요.`),
@@ -2553,7 +2558,7 @@ let saveTimer=null;
           `${hKbd('R')} ${hKbd('U')} ${hKbd('L')} ${hKbd('F')} ${hKbd('D')} ${hKbd('B')} 면 회전 · ${hKbd('Shift')}+키 반시계 회전`,
           `${hKbd('Space')} 역순 자동 되돌리기 시작/일시정지 · ${hKbd('←')} 한 수 되돌리기`,
           `<b>기록</b>은 첫 수동 이동에서 시작해 완성 순간 멈춥니다. 되돌리기는 기록의 이동 횟수를 늘리지 않으며, 논리 이동 수는 줄어듭니다.`,
-          `3D <b>드래그</b> 회전 · <b>휠</b> 확대/축소 · <b>시점 초기화</b>로 카메라를 되돌릴 수 있습니다. 우측 패널의 <b>면 방향 라벨 표시</b>로 현재 보이는 면의 방향 기호(<code>U D F B L R</code>)를 표시할 수 있습니다.`,
+          `3D <b>드래그</b> 회전 · <b>휠</b> 확대/축소 · <b>시점 초기화</b>로 카메라를 되돌릴 수 있습니다. 우측 패널 상단의 <b>큐브면 방향 보기</b>로 현재 보이는 면의 방향 기호(<code>U D F B L R</code>)를 표시할 수 있습니다.`,
           `현재 큐브·이동 이력·기록은 자동 저장되어 새로고침 후에도 이어집니다.`,
         ]), '⌨️'),
         hCallout(`<b>팁</b> 더 짧은 풀이나 단계별 풀이가 필요하면 <b>자동 풀이</b> 탭에서 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 사용하세요. 실물 큐브의 현재 색 배치는 같은 탭의 <b>실물 큐브 입력</b>에 옮길 수 있습니다.`),
