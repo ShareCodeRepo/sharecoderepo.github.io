@@ -286,7 +286,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.54</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.55</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -1592,6 +1592,8 @@
       total.className='text-slate-400 mb-1';
       total.textContent='총 '+solutionQueue.length+'수 · '+solutionStages.length+'단계';
       host.appendChild(total);
+      const highlightedRange = highlightIndex>=0 ? (ranges.find(x=>highlightIndex>=x.start && highlightIndex<x.end) || null) : null;
+      const activeIdx = highlightedRange ? (highlightedRange.tail ? solutionStages.length : highlightedRange.idx) : activeSolveStage;
       ranges.forEach((r)=>{
         const st = r.tail ? {name:'기타/남은 수열', goal:'단계 분류에 포함되지 않은 수열', ok:true} : solutionStages[r.idx];
         const wrap=document.createElement('div');
@@ -1602,9 +1604,10 @@
         title.className='text-[11px] font-semibold ' + (st.ok===false ? 'text-rose-300' : 'text-slate-200');
         title.textContent = st.name + ' (' + (r.end-r.start) + '수)';
         const badge=document.createElement('span');
-        const active = (highlightIndex>=r.start && highlightIndex<r.end) || (highlightIndex===-1 && activeSolveStage===r.idx);
-        badge.className='text-[10px] px-1.5 py-0.5 rounded border ' + (active ? 'border-amber-400/60 text-amber-200 bg-amber-500/10' : 'border-slate-700 text-slate-500');
-        badge.textContent = active ? '현재' : (st.ok===false ? '실패' : '완료/대기');
+        const active = !r.tail && r.idx===activeIdx && activeIdx < solutionStages.length;
+        const done = !r.tail && !active && (r.idx < activeIdx || activeIdx >= solutionStages.length);
+        badge.className='text-[10px] px-1.5 py-0.5 rounded border ' + (active ? 'border-amber-400/60 text-amber-200 bg-amber-500/10' : (done ? 'border-emerald-500/50 text-emerald-300 bg-emerald-500/10' : 'border-slate-700 text-slate-500'));
+        badge.textContent = active ? '현재' : (st.ok===false ? '실패' : (done ? '완료' : '대기'));
         head.appendChild(title); head.appendChild(badge);
         const goal=document.createElement('div');
         goal.className='text-[10px] text-slate-400 mb-1';
@@ -1660,14 +1663,16 @@
               activeSolveStage = rg.idx + 1;
               $('solve-stage-info').textContent = (solutionStages[rg.idx] ? solutionStages[rg.idx].name : '단계') + ' 완료' + (nextSt ? ' · 다음: ' + nextSt.name : '');
               $('solve-status').textContent = '단계 완료 (' + solutionIndex + '/' + solutionQueue.length + ') · "현재 단계 재생"으로 다음 단계를 진행하세요.';
-              renderSolutionMoves(solutionIndex - 1);
+              renderSolutionMoves(-1);
               stageStopped = true;
               isPlaying = false;
               break;
             }
           }
         }
-        renderSolutionMoves(solutionIndex-1);
+        const allDoneNow = solutionIndex >= solutionQueue.length && CubeCore.isSolved(cubeState);
+        if (allDoneNow && solutionStages.length) activeSolveStage = solutionStages.length;
+        renderSolutionMoves(allDoneNow ? -1 : solutionIndex - 1);
         if (solutionIndex >= solutionQueue.length){
           const done = CubeCore.isSolved(cubeState);
           $('solve-status').textContent = done ? ('풀이 완료 ('+solutionSource+')') : ('풀이 재생 종료 ('+solutionSource+') - 아직 미완성 상태입니다.');
@@ -1719,10 +1724,16 @@
     }
 
     // Solve panel
+    function syncActiveStageWithAnalysis(st){
+      if(!solutionStages.length) return;
+      const idx = st.id === 'done' ? solutionStages.length : solutionStages.findIndex(x=>x.id===st.id);
+      if(idx>=0){ activeSolveStage = idx; renderSolutionMoves(-1); }
+    }
     $('btn-analyze').addEventListener('click', ()=>{
       const st = analyzeStage(cubeState);
       $('solve-status').textContent = '현재 상태: '+st.label+' ('+st.progress+') - '+st.detail;
       $('solve-stage-info').textContent = '추천: ' + (recommendLessonId(st.id));
+      syncActiveStageWithAnalysis(st);
     });
     $('btn-solve-beginner').addEventListener('click', async ()=>{
       const st = analyzeStage(cubeState);
@@ -1733,6 +1744,7 @@
         const moves = (res && res.moves) || [];
         const stages = (res && res.stages) || [];
         setSolution(moves, res ? res.source : 'beginner', st.label + ' 기준 · ' + ((res && res.note) || ''), stages);
+        syncActiveStageWithAnalysis(st);
       } catch (e) {
         $('solve-status').textContent = '초보자 풀이 계산 실패: ' + (e && e.message ? e.message : e);
       }
