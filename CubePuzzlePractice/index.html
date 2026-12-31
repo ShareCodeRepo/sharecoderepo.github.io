@@ -286,7 +286,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <h1 class="text-base font-bold text-white tracking-tight">3×3 루빅스 큐브 마스터</h1>
-            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.52</span>
+            <span id="app-version" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold shrink-0" title="앱 버전">v1.53</span>
             <button id="btn-help" type="button" class="help-btn" aria-label="학습 탭 도움말 보기" aria-haspopup="dialog" aria-controls="help-modal" aria-expanded="false" title="현재 탭의 자세한 도움말 보기 (?)">?</button>
           </div>
           <span id="cube-state-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">완성</span>
@@ -531,7 +531,7 @@
       "L":"L↓","L'":"L↑","L2":"L2",
       "U":"U←","U'":"U→","U2":"U2",
       "D":"D→","D'":"D←","D2":"D2",
-      "F":"F↑","F'":"F↓","F2":"F2",
+      "F":"F↓","F'":"F↑","F2":"F2",
       "B":"B↑","B'":"B↓","B2":"B2"
     };
     function moveLabel(move){ return MOVE_BUTTON_LABELS[move] || move; }
@@ -1920,8 +1920,8 @@ let saveTimer=null;
     $('btn-face-b-up').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('B'); });
     $('btn-face-b-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("B'"); });
     $('btn-face-b2').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('B2'); });
-    $('btn-face-f-up').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('F'); });
-    $('btn-face-f-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("F'"); });
+    $('btn-face-f-up').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("F'"); });
+    $('btn-face-f-down').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('F'); });
     $('btn-face-f2').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('F2'); });
     $('btn-face-d-left').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn("D'"); });
     $('btn-face-d-right').addEventListener('click', ()=>{ if(isAnimating) return; practiceTurn('D'); });
