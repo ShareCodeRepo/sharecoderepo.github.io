@@ -219,12 +219,50 @@ function updateCubeBadge() {
 function invalidateSolution() {
   if (!solutionQueue.length) return;
   // 수동 조작으로 큐브 상태가 바뀌어도 기존 풀이 목록은 유지한다.
-  // (이전 풀이는 현재 상태와 안 맞을 수 있으므로 진행 하이라이트만 초기화)
+  // (이전 풀이는 현재 상태에 더 맞을 수 없으므로 진행 하이라이트만 초기화)
   solutionIndex = 0;
   activeSolveStage = 0;
   renderSolutionMoves(-1);
   $('solve-stage-info').textContent = '';
-  $('solve-status').textContent = '큐브 상태가 변경됨. 기존 풀이 목록은 유지됩니다. 필요하면 "초보자 풀이 생성"을 다시 누르세요.';
+  $('solve-status').textContent = '큐브 상태가 변경됨. 기존 풀이 결과를 유지합니다. 필요하면 "초보자 풀이 생성"을 다시 누르세요.';
+}
+
+function getExpectedSolutionMove() {
+  if (mode !== 'solve' || !Array.isArray(solutionQueue) || solutionQueue.length === 0) return null;
+  if (solutionIndex < 0 || solutionIndex >= solutionQueue.length) return null;
+  return normalizeMove(solutionQueue[solutionIndex]);
+}
+
+function isSolutionFollowActive() {
+  return !!getExpectedSolutionMove();
+}
+
+function noteSolutionMismatch(move) {
+  const expected = getExpectedSolutionMove();
+  const normalized = normalizeMove(move);
+  if (!expected) return;
+  $('solve-status').textContent = `풀이 순서 불일치: 다음 수는 ${moveLabel(expected)} (${MOVE_DESCRIPTIONS[expected] || expected}) 입니다. (입력: ${moveLabel(normalized)})`;
+  setOverlayStatus('풀이 순서 불일치', false);
+}
+
+function advanceFollowedSolutionMove() {
+  if (!solutionQueue.length) return;
+  solutionIndex = Math.min(solutionQueue.length, solutionIndex + 1);
+  const prevIdx = solutionIndex - 1;
+  const ranges = flatStageRanges();
+  const rg = ranges.find((x) => prevIdx >= x.start && prevIdx < x.end) || ranges[ranges.length - 1] || null;
+  if (rg && !rg.tail) activeSolveStage = rg.idx;
+  const stg = rg ? (rg.tail ? null : solutionStages[rg.idx]) : null;
+  if (stg) $('solve-stage-info').textContent = '현재 단계: ' + stg.name + ' (' + Math.max(0, prevIdx - rg.start + 1) + '/' + (rg.end - rg.start) + ')';
+  const done = solutionIndex >= solutionQueue.length && CubeCore.isSolved(cubeState);
+  if (done && solutionStages.length) activeSolveStage = solutionStages.length;
+  renderSolutionMoves(done ? -1 : prevIdx);
+  if (done) {
+    $('solve-status').textContent = '풀이 완료 (' + (solutionSource || 'beginner') + ')';
+  } else {
+    const next = getExpectedSolutionMove();
+    if (next) $('solve-status').textContent = '다음 풀이 수: ' + moveLabel(next) + ' (' + (MOVE_DESCRIPTIONS[next] || next) + ')';
+  }
 }
 
 function syncAfterLogicalMove(move, source = 'user') {
@@ -513,9 +551,27 @@ function rememberUserMove(move) {
 }
 
 function practiceTurn(move, done) {
+  const expected = getExpectedSolutionMove();
+  if (expected) {
+    const normalized = normalizeMove(move);
+    if (normalized !== expected) {
+      noteSolutionMismatch(move);
+      return;
+    }
+    cubeRenderer.animateMove(move, () => {
+      applyMoveToFaces(cubeState.faces, move); // history에는 추가하지 않음 (정석 이력만 유지)
+      rememberUserMove(move);
+      updateCubeBadge();
+      advanceFollowedSolutionMove();
+      updatePractice();
+      saveStateDebounced();
+      if (done) done();
+    }, move);
+    return;
+  }
   cubeRenderer.animateMove(move, () => {
     invalidateSolution();
-    applyMoveToFaces(cubeState.faces, move); // history에는 추가하지 않음 (섞기 이력만 보존)
+    applyMoveToFaces(cubeState.faces, move); // history에는 추가하지 않음 (정석 이력만 유지)
     rememberUserMove(move);
     updateCubeBadge();
     updatePractice();
@@ -1220,6 +1276,19 @@ document.querySelectorAll('.manual-btn').forEach((btn) => {
         updatePractice();
       });
     } else {
+      const expected = getExpectedSolutionMove();
+      if (expected) {
+        const normalized = normalizeMove(move);
+        if (normalized !== expected) { noteSolutionMismatch(move); return; }
+        cubeRenderer.animateMove(move, () => {
+          applyMoveToFaces(cubeState.faces, move); // history에는 추가하지 않음
+          rememberUserMove(move);
+          updateCubeBadge();
+          advanceFollowedSolutionMove();
+          updatePractice();
+        }, move);
+        return;
+      }
       manualDirty = true;
       currentStep = 0;
       renderSequence(-1);
