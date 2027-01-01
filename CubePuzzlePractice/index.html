@@ -233,14 +233,22 @@
             <div class="text-[10px] text-slate-400 mb-2">팔레트에서 색을 고른 뒤 칸을 클릭하세요. (색상별 최대 9개 · 지우개로 칸 비우기 · 센터 고정)</div>
             <div id="color-palette" class="grid grid-cols-7 gap-1 mb-2"></div>
             <div id="color-input-grid" class="grid grid-cols-3 gap-1.5"></div>
-            <div class="flex flex-wrap gap-1.5 mt-2">
-              <button id="btn-color-load" type="button" class="mini-btn px-2 py-1">현재 큐브 불러오기</button>
-              <button id="btn-color-apply" type="button" class="mini-btn px-2 py-1">입력 적용</button>
-              <button id="btn-color-reset" type="button" class="mini-btn px-2 py-1">완성 상태로</button>
-              <button id="btn-color-check" type="button" class="mini-btn px-2 py-1">검사</button>
-              <button id="btn-color-undo" type="button" class="mini-btn px-2 py-1">되돌리기</button>
-              <button id="btn-color-save" type="button" class="mini-btn px-2 py-1" title="현재 큐브 상태를 JSON 파일로 저장 (rubiks-cube-state.json)">저장</button>
-              <button id="btn-color-load-saved" type="button" class="mini-btn px-2 py-1" title="저장한 JSON 파일에서 큐브 상태 불러오기">불러오기</button>
+            <div class="space-y-1.5 mt-2">
+              <div class="grid grid-cols-4 gap-1">
+                <button id="btn-color-autofill" type="button" class="mini-btn px-1 py-1 text-[10px] text-emerald-300 border-emerald-500/30 bg-emerald-500/10" title="수학적으로 100% 확정되는 빈칸만 자동으로 채웁니다">확정 채우기</button>
+                <button id="btn-color-guess" type="button" class="mini-btn px-1 py-1 text-[10px] text-amber-300 border-amber-500/30 bg-amber-500/10" title="빈칸을 유효한 큐브 상태 1개로 추정해서 채웁니다 (실물과 다를 수 있음)">추정 완성</button>
+                <button id="btn-color-undo" type="button" class="mini-btn px-1 py-1 text-[10px]" title="마지막 변경 또는 자동 채우기 되돌리기">되돌리기</button>
+                <button id="btn-color-reset" type="button" class="mini-btn px-1 py-1 text-[10px]" title="입력판을 완성 상태로 초기화">초기화</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1">
+                <button id="btn-color-check" type="button" class="mini-btn px-2 py-1.5">검사</button>
+                <button id="btn-color-apply" type="button" class="mini-btn col-span-2 px-2 py-1.5 bg-gradient-to-r from-sky-500 to-blue-600 border-sky-400/40 font-semibold">입력 적용</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1">
+                <button id="btn-color-load" type="button" class="mini-btn px-1 py-1 text-[10px] text-slate-300" title="현재 3D 큐브 상태를 입력판에 불러오기">현재 큐브</button>
+                <button id="btn-color-save" type="button" class="mini-btn px-1 py-1 text-[10px] text-slate-300" title="현재 큐브 상태를 JSON 파일로 저장 (rubiks-cube-state.json)">JSON 저장</button>
+                <button id="btn-color-load-saved" type="button" class="mini-btn px-1 py-1 text-[10px] text-slate-300" title="저장한 JSON 파일에서 큐브 상태 불러오기">JSON 열기</button>
+              </div>
             </div>
             <input id="color-json-file" type="file" accept="application/json,.json" class="hidden" />
             <p id="color-input-status" class="text-[10px] text-slate-400 mt-2"></p>

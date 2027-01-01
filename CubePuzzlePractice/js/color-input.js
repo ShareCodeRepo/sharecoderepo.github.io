@@ -19,8 +19,38 @@ const COLOR_HEX_UI = {
 const COLOR_ORDER = ['W', 'Y', 'R', 'O', 'G', 'B'];
 const EMPTY_COLOR = '';
 
+const CORNER_FACELETS = [
+  ['U', 8, 'R', 0, 'F', 2], ['U', 6, 'F', 0, 'L', 2], ['U', 0, 'L', 0, 'B', 2], ['U', 2, 'B', 0, 'R', 2],
+  ['D', 2, 'F', 8, 'R', 6], ['D', 0, 'L', 8, 'F', 6], ['D', 6, 'B', 8, 'L', 6], ['D', 8, 'R', 8, 'B', 6],
+];
+const EDGE_FACELETS = [
+  ['U', 5, 'R', 1], ['U', 7, 'F', 1], ['U', 3, 'L', 1], ['U', 1, 'B', 1],
+  ['D', 5, 'R', 7], ['D', 1, 'F', 7], ['D', 3, 'L', 7], ['D', 7, 'B', 7],
+  ['F', 5, 'R', 3], ['F', 3, 'L', 5], ['B', 5, 'L', 3], ['B', 3, 'R', 5],
+];
+const CORNER_COLORS = [
+  ['U', 'R', 'F'], ['U', 'F', 'L'], ['U', 'L', 'B'], ['U', 'B', 'R'],
+  ['D', 'F', 'R'], ['D', 'L', 'F'], ['D', 'B', 'L'], ['D', 'R', 'B'],
+];
+const EDGE_COLORS = [
+  ['U', 'R'], ['U', 'F'], ['U', 'L'], ['U', 'B'],
+  ['D', 'R'], ['D', 'F'], ['D', 'L'], ['D', 'B'],
+  ['F', 'R'], ['F', 'L'], ['B', 'L'], ['B', 'R'],
+];
+
+const CORNER_WANT = CORNER_COLORS.map((c) => c.map((f) => FACE_COLOR[f]));
+const EDGE_WANT = EDGE_COLORS.map((e) => e.map((f) => FACE_COLOR[f]));
+
 function paintColorName(c) {
   return COLOR_NAME[c] || c;
+}
+
+function permParity(arr) {
+  let p = 0;
+  for (let i = 0; i < arr.length; i++) {
+    for (let j = i + 1; j < arr.length; j++) if (arr[i] > arr[j]) p ^= 1;
+  }
+  return p;
 }
 
 export function validateInputFaces(faces) {
@@ -48,39 +78,10 @@ export function validateInputFaces(faces) {
   if (errors.length) return { ok: false, errors, counts };
 
   const facelets = CubeCore.toFaceletString({ faces });
-  const CORNER_FACELETS = [
-    ['U', 8, 'R', 0, 'F', 2], ['U', 6, 'F', 0, 'L', 2], ['U', 0, 'L', 0, 'B', 2], ['U', 2, 'B', 0, 'R', 2],
-    ['D', 2, 'F', 8, 'R', 6], ['D', 0, 'L', 8, 'F', 6], ['D', 6, 'B', 8, 'L', 6], ['D', 8, 'R', 8, 'B', 6],
-  ];
-  const EDGE_FACELETS = [
-    ['U', 5, 'R', 1], ['U', 7, 'F', 1], ['U', 3, 'L', 1], ['U', 1, 'B', 1],
-    ['D', 5, 'R', 7], ['D', 1, 'F', 7], ['D', 3, 'L', 7], ['D', 7, 'B', 7],
-    ['F', 5, 'R', 3], ['F', 3, 'L', 5], ['B', 5, 'L', 3], ['B', 3, 'R', 5],
-  ];
-  const CORNER_COLORS = [
-    ['U', 'R', 'F'], ['U', 'F', 'L'], ['U', 'L', 'B'], ['U', 'B', 'R'],
-    ['D', 'F', 'R'], ['D', 'L', 'F'], ['D', 'B', 'L'], ['D', 'R', 'B'],
-  ];
-  const EDGE_COLORS = [
-    ['U', 'R'], ['U', 'F'], ['U', 'L'], ['U', 'B'],
-    ['D', 'R'], ['D', 'F'], ['D', 'L'], ['D', 'B'],
-    ['F', 'R'], ['F', 'L'], ['B', 'L'], ['B', 'R'],
-  ];
   const colorOf = (face, idx) => faces[face][idx];
-  const centerColor = (f) => FACE_COLOR[f];
-  const cornerPieces = CORNER_FACELETS.map((spec, i) => ({
-    pos: i,
-    colors: [colorOf(spec[0], spec[1]), colorOf(spec[2], spec[3]), colorOf(spec[4], spec[5])],
-    want: CORNER_COLORS[i].map(centerColor),
-  }));
-  const edgePieces = EDGE_FACELETS.map((spec, i) => ({
-    pos: i,
-    colors: [colorOf(spec[0], spec[1]), colorOf(spec[2], spec[3])],
-    want: EDGE_COLORS[i].map(centerColor),
-  }));
   const key = (arr) => arr.slice().sort().join('');
-  const wantCornerKeys = CORNER_COLORS.map((c) => key(c.map(centerColor)));
-  const wantEdgeKeys = EDGE_COLORS.map((e) => key(e.map(centerColor)));
+  const wantCornerKeys = CORNER_WANT.map(key);
+  const wantEdgeKeys = EDGE_WANT.map(key);
   const cornerSeen = new Map();
   const edgeSeen = new Map();
   let cornerTwistSum = 0;
@@ -88,29 +89,31 @@ export function validateInputFaces(faces) {
   const cornerPerm = [];
   const edgePerm = [];
 
-  for (const cp of cornerPieces) {
-    const k = key(cp.colors);
-    const idx = wantCornerKeys.indexOf(k);
-    if (idx < 0) { errors.push('존재하지 않는 코너 조각: ' + cp.colors.join('')); continue; }
-    if (cornerSeen.has(idx)) errors.push('코너 조각 중복: ' + cp.colors.join(''));
-    cornerSeen.set(idx, cp.pos);
+  for (let i = 0; i < CORNER_FACELETS.length; i++) {
+    const spec = CORNER_FACELETS[i];
+    const colors = [colorOf(spec[0], spec[1]), colorOf(spec[2], spec[3]), colorOf(spec[4], spec[5])];
+    const idx = wantCornerKeys.indexOf(key(colors));
+    if (idx < 0) { errors.push('존재하지 않는 코너 조각: ' + colors.join('')); continue; }
+    if (cornerSeen.has(idx)) errors.push('코너 조각 중복: ' + colors.join(''));
+    cornerSeen.set(idx, i);
     cornerPerm.push(idx);
-    const ud = cp.colors.findIndex((c) => c === 'Y' || c === 'W');
-    if (ud < 0) errors.push('코너에 노란/흰색이 없습니다: ' + cp.colors.join(''));
+    const ud = colors.findIndex((c) => c === 'Y' || c === 'W');
+    if (ud < 0) errors.push('코너에 노란/흰색이 없습니다: ' + colors.join(''));
     else cornerTwistSum += ud;
   }
-  for (const ep of edgePieces) {
-    const k = key(ep.colors);
-    const idx = wantEdgeKeys.indexOf(k);
-    if (idx < 0) { errors.push('존재하지 않는 엣지 조각: ' + ep.colors.join('')); continue; }
-    if (edgeSeen.has(idx)) errors.push('엣지 조각 중복: ' + ep.colors.join(''));
-    edgeSeen.set(idx, ep.pos);
+  for (let i = 0; i < EDGE_FACELETS.length; i++) {
+    const spec = EDGE_FACELETS[i];
+    const colors = [colorOf(spec[0], spec[1]), colorOf(spec[2], spec[3])];
+    const idx = wantEdgeKeys.indexOf(key(colors));
+    if (idx < 0) { errors.push('존재하지 않는 엣지 조각: ' + colors.join('')); continue; }
+    if (edgeSeen.has(idx)) errors.push('엣지 조각 중복: ' + colors.join(''));
+    edgeSeen.set(idx, i);
     edgePerm.push(idx);
-    const ud = ep.colors.findIndex((c) => c === 'Y' || c === 'W');
+    const ud = colors.findIndex((c) => c === 'Y' || c === 'W');
     if (ud >= 0) {
       edgeFlipSum += ud;
     } else {
-      const fb = ep.colors.findIndex((c) => c === 'R' || c === 'O');
+      const fb = colors.findIndex((c) => c === 'R' || c === 'O');
       edgeFlipSum += fb === 0 ? 0 : 1;
     }
   }
@@ -118,14 +121,7 @@ export function validateInputFaces(faces) {
   if (edgeSeen.size !== 12) errors.push('엣지 조각이 12개가 아닙니다.');
   if (cornerTwistSum % 3 !== 0) errors.push('코너 꼬임 합이 3의 배수가 아닙니다(풀 수 없는 상태).');
   if (edgeFlipSum % 2 !== 0) errors.push('엣지 뒤집힘 합이 짝수가 아닙니다(풀 수 없는 상태).');
-  const parity = (arr) => {
-    let p = 0;
-    for (let i = 0; i < arr.length; i++) {
-      for (let j = i + 1; j < arr.length; j++) if (arr[i] > arr[j]) p ^= 1;
-    }
-    return p;
-  };
-  if (cornerPerm.length === 8 && edgePerm.length === 12 && parity(cornerPerm) !== parity(edgePerm)) {
+  if (cornerPerm.length === 8 && edgePerm.length === 12 && permParity(cornerPerm) !== permParity(edgePerm)) {
     errors.push('코너/엣지 순열 홀짝이 맞지 않습니다(풀 수 없는 상태).');
   }
 
@@ -134,6 +130,272 @@ export function validateInputFaces(faces) {
     catch (e) { errors.push('cube.js가 이 상태를 유효하지 않다고 판단했습니다: ' + (e.message || e)); }
   }
   return { ok: errors.length === 0, errors, counts };
+}
+
+/**
+ * 부분 입력된 6면 색상을 조각(코너 8 · 엣지 12) 단위 백트래킹 + 패리티/색 개수 가지치기로 완성.
+ * mode:
+ *   - 'certain': 100% 수학적으로 확정되는 빈칸만 채움 (다른 색으로 유효한 해가 존재하지 않는 칸만 확정)
+ *   - 'guess'  : 입력 제약과 패리티를 모두 만족하는 첫 번째 유효 상태를 채움
+ */
+export function autoCompletePartialFaces(inputFaces, { mode = 'certain', maxMs = 300, maxNodes = 250000 } = {}) {
+  const faces = clone(inputFaces);
+  for (const f of FACE_ORDER) faces[f][4] = FACE_COLOR[f];
+
+  const rem = { W: 9, Y: 9, R: 9, O: 9, G: 9, B: 9 };
+  const emptyCells = [];
+  for (const f of FACE_ORDER) {
+    for (let i = 0; i < 9; i++) {
+      const c = faces[f][i];
+      if (!c) emptyCells.push({ face: f, idx: i });
+      else if (c in rem) rem[c]--;
+      else return { ok: false, reason: 'invalid', message: '알 수 없는 색상: ' + c };
+    }
+  }
+  for (const c of COLOR_ORDER) {
+    if (rem[c] < 0) {
+      return { ok: false, reason: 'invalid', message: paintColorName(c) + ' 색상이 9개를 초과했습니다.' };
+    }
+  }
+  if (emptyCells.length === 0) {
+    const v = validateInputFaces(faces);
+    return v.ok
+      ? { ok: true, unique: true, faces, filled: [], ambiguousCount: 0, timedOut: false, message: '빈칸이 없습니다. 현재 상태가 유효합니다.' }
+      : { ok: false, reason: 'invalid', message: '검사 실패: ' + v.errors[0] };
+  }
+
+  // Build candidate (pieceIdx, ori, colors) lists for all 8 corner slots and 12 edge slots
+  const cornerSlots = CORNER_FACELETS.map((spec) => {
+    const refs = [[spec[0], spec[1]], [spec[2], spec[3]], [spec[4], spec[5]]];
+    const cur = refs.map(([f, i]) => faces[f][i]);
+    const cands = [];
+    for (let p = 0; p < 8; p++) {
+      const want = CORNER_WANT[p];
+      for (let ori = 0; ori < 3; ori++) {
+        const colors = [want[(0 - ori + 3) % 3], want[(1 - ori + 3) % 3], want[(2 - ori + 3) % 3]];
+        if (cur.every((cv, k) => cv === '' || cv === colors[k])) {
+          cands.push({ piece: p, ori, colors });
+        }
+      }
+    }
+    return { refs, cur, cands };
+  });
+
+  const edgeSlots = EDGE_FACELETS.map((spec) => {
+    const refs = [[spec[0], spec[1]], [spec[2], spec[3]]];
+    const cur = refs.map(([f, i]) => faces[f][i]);
+    const cands = [];
+    for (let p = 0; p < 12; p++) {
+      const want = EDGE_WANT[p];
+      for (let ori = 0; ori < 2; ori++) {
+        const colors = [want[(0 + ori) % 2], want[(1 + ori) % 2]];
+        if (cur.every((cv, k) => cv === '' || cv === colors[k])) {
+          cands.push({ piece: p, ori, colors });
+        }
+      }
+    }
+    return { refs, cur, cands };
+  });
+
+  const deadline = performance.now() + maxMs;
+  let globalTimedOut = false;
+
+  function findSolution(forbidden = null, localMaxMs = maxMs) {
+    const localDeadline = Math.min(deadline, performance.now() + localMaxMs);
+    let nodes = 0;
+    let timedOut = false;
+
+    const cUsed = new Array(8).fill(false);
+    const eUsed = new Array(12).fill(false);
+    const cAssign = new Array(8).fill(null);
+    const eAssign = new Array(12).fill(null);
+    const cPerm = new Array(8).fill(-1);
+    const ePerm = new Array(12).fill(-1);
+    const remLocal = { ...rem };
+
+    function allowedByForbidden(refs, colors) {
+      if (!forbidden) return true;
+      for (let k = 0; k < refs.length; k++) {
+        if (refs[k][0] === forbidden.face && refs[k][1] === forbidden.idx) {
+          return colors[k] !== forbidden.color;
+        }
+      }
+      return true;
+    }
+
+    function solveEdges(assignedCount, flipSum, cParity) {
+      if (nodes++ > maxNodes || performance.now() > localDeadline) { timedOut = true; return false; }
+      if (assignedCount === 12) {
+        return flipSum % 2 === 0 && permParity(ePerm) === cParity;
+      }
+      // MRV over unassigned edge slots
+      let bestSlot = -1;
+      let bestCands = null;
+      for (let s = 0; s < 12; s++) {
+        if (eAssign[s]) continue;
+        const slot = edgeSlots[s];
+        const valid = [];
+        for (const cand of slot.cands) {
+          if (eUsed[cand.piece]) continue;
+          if (!allowedByForbidden(slot.refs, cand.colors)) continue;
+          // Color count check for newly filled stickers
+          let ok = true;
+          if (slot.cur[0] === '') remLocal[cand.colors[0]]--;
+          if (slot.cur[1] === '') remLocal[cand.colors[1]]--;
+          if (remLocal[cand.colors[0]] < 0 || remLocal[cand.colors[1]] < 0) ok = false;
+          if (slot.cur[0] === '') remLocal[cand.colors[0]]++;
+          if (slot.cur[1] === '') remLocal[cand.colors[1]]++;
+          if (ok) valid.push(cand);
+        }
+        if (valid.length === 0) return false;
+        if (!bestCands || valid.length < bestCands.length) {
+          bestSlot = s;
+          bestCands = valid;
+          if (valid.length === 1) break;
+        }
+      }
+      const slot = edgeSlots[bestSlot];
+      for (const cand of bestCands) {
+        if (slot.cur[0] === '') remLocal[cand.colors[0]]--;
+        if (slot.cur[1] === '') remLocal[cand.colors[1]]--;
+        eUsed[cand.piece] = true;
+        eAssign[bestSlot] = cand;
+        ePerm[bestSlot] = cand.piece;
+        if (solveEdges(assignedCount + 1, flipSum + cand.ori, cParity)) return true;
+        ePerm[bestSlot] = -1;
+        eAssign[bestSlot] = null;
+        eUsed[cand.piece] = false;
+        if (slot.cur[0] === '') remLocal[cand.colors[0]]++;
+        if (slot.cur[1] === '') remLocal[cand.colors[1]]++;
+        if (timedOut) return false;
+      }
+      return false;
+    }
+
+    function solveCorners(assignedCount, twistSum) {
+      if (nodes++ > maxNodes || performance.now() > localDeadline) { timedOut = true; return false; }
+      if (assignedCount === 8) {
+        if (twistSum % 3 !== 0) return false;
+        return solveEdges(0, 0, permParity(cPerm));
+      }
+      // MRV over unassigned corner slots
+      let bestSlot = -1;
+      let bestCands = null;
+      for (let s = 0; s < 8; s++) {
+        if (cAssign[s]) continue;
+        const slot = cornerSlots[s];
+        const valid = [];
+        for (const cand of slot.cands) {
+          if (cUsed[cand.piece]) continue;
+          if (!allowedByForbidden(slot.refs, cand.colors)) continue;
+          let ok = true;
+          for (let k = 0; k < 3; k++) if (slot.cur[k] === '') remLocal[cand.colors[k]]--;
+          for (let k = 0; k < 3; k++) if (remLocal[cand.colors[k]] < 0) { ok = false; break; }
+          for (let k = 0; k < 3; k++) if (slot.cur[k] === '') remLocal[cand.colors[k]]++;
+          if (ok) valid.push(cand);
+        }
+        if (valid.length === 0) return false;
+        if (!bestCands || valid.length < bestCands.length) {
+          bestSlot = s;
+          bestCands = valid;
+          if (valid.length === 1) break;
+        }
+      }
+      const slot = cornerSlots[bestSlot];
+      for (const cand of bestCands) {
+        for (let k = 0; k < 3; k++) if (slot.cur[k] === '') remLocal[cand.colors[k]]--;
+        cUsed[cand.piece] = true;
+        cAssign[bestSlot] = cand;
+        cPerm[bestSlot] = cand.piece;
+        if (solveCorners(assignedCount + 1, twistSum + cand.ori)) return true;
+        cPerm[bestSlot] = -1;
+        cAssign[bestSlot] = null;
+        cUsed[cand.piece] = false;
+        for (let k = 0; k < 3; k++) if (slot.cur[k] === '') remLocal[cand.colors[k]]++;
+        if (timedOut) return false;
+      }
+      return false;
+    }
+
+    const found = solveCorners(0, 0);
+    if (timedOut) globalTimedOut = true;
+    if (!found) return { found: false, timedOut };
+
+    const outFaces = clone(faces);
+    for (let s = 0; s < 8; s++) {
+      const slot = cornerSlots[s];
+      const cand = cAssign[s];
+      for (let k = 0; k < 3; k++) outFaces[slot.refs[k][0]][slot.refs[k][1]] = cand.colors[k];
+    }
+    for (let s = 0; s < 12; s++) {
+      const slot = edgeSlots[s];
+      const cand = eAssign[s];
+      for (let k = 0; k < 2; k++) outFaces[slot.refs[k][0]][slot.refs[k][1]] = cand.colors[k];
+    }
+    return { found: true, faces: outFaces, timedOut: false };
+  }
+
+  const first = findSolution(null, maxMs);
+  if (!first.found) {
+    if (first.timedOut) {
+      return { ok: false, reason: 'timeout', message: '빈칸이 너무 많아 제한 시간 내에 계산하지 못했습니다. 면을 조금 더 채워 주세요.' };
+    }
+    return { ok: false, reason: 'unsat', message: '현재 입력이 모순되어 완성 가능한 합법 큐브 상태가 없습니다.' };
+  }
+
+  if (mode === 'guess') {
+    const filled = emptyCells.map(({ face, idx }) => ({ face, idx, color: first.faces[face][idx] }));
+    return {
+      ok: true,
+      unique: false,
+      faces: first.faces,
+      filled,
+      ambiguousCount: 0,
+      timedOut: false,
+      message: `추정 완성: 빈칸 ${filled.length}개를 유효한 큐브 상태로 채웠습니다. (복수 해 가능 · 실물과 다를 수 있음)`,
+    };
+  }
+
+  // mode === 'certain': keep only empty cells whose color is forced across ALL valid solutions
+  const outFaces = clone(faces);
+  const filled = [];
+  let ambiguousCount = 0;
+  for (const cell of emptyCells) {
+    if (performance.now() > deadline) {
+      globalTimedOut = true;
+      ambiguousCount++;
+      continue;
+    }
+    const c0 = first.faces[cell.face][cell.idx];
+    const perCellBudget = Math.max(15, Math.min(80, deadline - performance.now()));
+    const alt = findSolution({ face: cell.face, idx: cell.idx, color: c0 }, perCellBudget);
+    if (!alt.found && !alt.timedOut) {
+      outFaces[cell.face][cell.idx] = c0;
+      filled.push({ face: cell.face, idx: cell.idx, color: c0 });
+    } else {
+      ambiguousCount++;
+    }
+  }
+
+  const unique = ambiguousCount === 0 && !globalTimedOut;
+  let message;
+  if (unique) {
+    message = `확정 완성: 유일한 합법 상태로 빈칸 ${filled.length}개를 모두 채웠습니다.`;
+  } else if (filled.length > 0) {
+    message = `부분 확정: ${filled.length}칸을 확정 채웠습니다. (${ambiguousCount}칸은 후보가 여러 개라 비워둠${globalTimedOut ? ' · 시간 제한' : ''})`;
+  } else {
+    message = `확정 불가: 현재 입력만으로는 확정할 수 있는 칸이 없습니다. (${ambiguousCount}칸 남음 · 면을 더 입력하거나 "추정 완성"을 사용하세요)`;
+  }
+
+  return {
+    ok: true,
+    unique,
+    faces: outFaces,
+    filled,
+    ambiguousCount,
+    timedOut: globalTimedOut,
+    message,
+  };
 }
 
 export function initColorInput({
@@ -266,7 +528,7 @@ export function initColorInput({
               return;
             }
           }
-          _inputUndoStack.push({ face, idx: i, color: cur });
+          _inputUndoStack.push([{ face, idx: i, color: cur }]);
           if (_inputUndoStack.length > 200) _inputUndoStack.shift();
           setCellColor(btn, next);
           updateColorPaletteCounts();
@@ -293,6 +555,31 @@ export function initColorInput({
     });
     for (const f of FACE_ORDER) faces[f][4] = FACE_COLOR[f];
     return faces;
+  }
+
+  function applyAutoFill(mode) {
+    const curFaces = getInputFaces();
+    const res = autoCompletePartialFaces(curFaces, { mode });
+    if (!res.ok) {
+      $('color-input-status').textContent = res.message;
+      return res;
+    }
+    if (res.filled && res.filled.length > 0) {
+      const undoBatch = [];
+      for (const item of res.filled) {
+        const el = document.querySelector('#color-input-grid [data-face="' + item.face + '"][data-idx="' + item.idx + '"]');
+        if (!el) continue;
+        undoBatch.push({ face: item.face, idx: item.idx, color: el.dataset.color || '' });
+        setCellColor(el, item.color);
+      }
+      if (undoBatch.length > 0) {
+        _inputUndoStack.push(undoBatch);
+        if (_inputUndoStack.length > 200) _inputUndoStack.shift();
+      }
+      updateColorPaletteCounts();
+    }
+    $('color-input-status').textContent = res.message;
+    return res;
   }
 
   function applyInputFaces() {
@@ -333,18 +620,29 @@ export function initColorInput({
       ? '검사 통과: 색상/조각/꼬임/순열이 모두 올바릅니다.'
       : '검사 실패: ' + v.errors.join(' / ');
   });
+  const btnAutoFill = $('btn-color-autofill');
+  if (btnAutoFill) btnAutoFill.addEventListener('click', () => applyAutoFill('certain'));
+  const btnGuess = $('btn-color-guess');
+  if (btnGuess) btnGuess.addEventListener('click', () => applyAutoFill('guess'));
   $('btn-color-apply').addEventListener('click', () => {
     if (applyInputFaces()) clearUndoStack();
   });
   $('btn-color-undo').addEventListener('click', () => {
-    const last = _inputUndoStack.pop();
-    if (!last) { $('color-input-status').textContent = '되돌릴 변경이 없습니다.'; return; }
-    const el = document.querySelector('#color-input-grid [data-face="' + last.face + '"][data-idx="' + last.idx + '"]');
-    if (!el) return;
-    setCellColor(el, last.color);
+    const batch = _inputUndoStack.pop();
+    if (!batch) { $('color-input-status').textContent = '되돌릴 변경이 없습니다.'; return; }
+    const items = Array.isArray(batch) ? batch : [batch];
+    for (const last of items) {
+      const el = document.querySelector('#color-input-grid [data-face="' + last.face + '"][data-idx="' + last.idx + '"]');
+      if (el) setCellColor(el, last.color);
+    }
     updateColorPaletteCounts();
-    $('color-input-status').textContent =
-      '마지막 변경을 되돌렸습니다.' + (last.color ? ' (' + paintColorName(last.color) + ' ' + getInputColorCounts()[last.color] + '/9)' : '');
+    if (items.length > 1) {
+      $('color-input-status').textContent = `자동 채우기 변경 ${items.length}칸을 되돌렸습니다.`;
+    } else {
+      const last = items[0];
+      $('color-input-status').textContent =
+        '마지막 변경을 되돌렸습니다.' + (last.color ? ' (' + paintColorName(last.color) + ' ' + getInputColorCounts()[last.color] + '/9)' : '');
+    }
   });
   $('btn-color-toggle').addEventListener('click', () => {
     const body = $('color-input-body');
@@ -389,5 +687,6 @@ export function initColorInput({
     getInputFaces,
     validateInputFaces,
     applyInputFaces,
+    applyAutoFill,
   };
 }
