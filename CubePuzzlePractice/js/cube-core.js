@@ -8,7 +8,7 @@
  * - 회전 순환 테이블(`MOVE_CYCLES`) 기반 면 상태 변환
  * - 기본 유효성 검사(색 개수·센터 고정) 및 Kociemba용 54자 facelet 문자열 변환
  *
- * 주의: 앱 전체의 색상 매핑 기준은 U=W(흰), R=G(초록), F=R(빨강), D=Y(노랑), L=B(파랑), B=O(주황).
+ * 주의: 앱 전체의 색상 매핑 기준은 U=W(흰), R=B(파랑), F=R(빨강), D=Y(노랑), L=G(초록), B=O(주황).
  */
 
 /** localStorage에 상태를 저장할 때 사용하는 고정 키 */
@@ -101,10 +101,10 @@ function now() { return performance.now(); }
 // =========================================================================
 // 1. Core CubeState (54 facelets) - SSOT
 // Faces: U, R, F, D, L, B 각 9칸 (해당 면을 정면에서 봤을 때 0~8 row-major 순서)
-// Colors: U=W(흰), R=G(초록), F=R(빨강), D=Y(노랑), L=B(파랑), B=O(주황)
+// Colors: U=W(흰), R=B(파랑), F=R(빨강), D=Y(노랑), L=G(초록), B=O(주황)
 // =========================================================================
 const FACE_ORDER = ['U', 'R', 'F', 'D', 'L', 'B'];
-const FACE_COLOR = { U: 'W', R: 'G', F: 'R', D: 'Y', L: 'B', B: 'O' };
+const FACE_COLOR = { U: 'W', R: 'B', F: 'R', D: 'Y', L: 'G', B: 'O' };
 const COLOR_NAME = { Y: '노랑', G: '초록', R: '빨강', W: '흰색', B: '파랑', O: '주황' };
 
 /** 완성 상태의 6면 색상 객체(`{ U:[...], R:[...], ... }`)를 새로 생성한다. */
@@ -181,7 +181,7 @@ function applyAlgToFaces(faces, alg) {
 }
 
 /** 색상 문자(W/G/R/Y/B/O) → Kociemba 면 문자(U/R/F/D/L/B) 매핑 */
-const COLOR_TO_FACE = { W: 'U', G: 'R', R: 'F', Y: 'D', B: 'L', O: 'B' };
+const COLOR_TO_FACE = { W: 'U', B: 'R', R: 'F', Y: 'D', G: 'L', O: 'B' };
 
 /** 6면 색상 객체를 URFDLB 순서의 54자 facelet 문자열로 변환한다. */
 function facesToString(faces) {

@@ -20,8 +20,8 @@ const SPACING = 1.02;
 const CORE_COLOR = 0x0f172a;
 /** 완성 큐브의 방향별 기본 스티커 색상 (cube-core.js의 FACE_COLOR와 일치) */
 const STICKER_COLORS = {
-  right: 0x16a34a,
-  left: 0x2563eb,
+  right: 0x2563eb,
+  left: 0x16a34a,
   up: 0xf8fafc,
   down: 0xfacc15,
   front: 0xef4444,

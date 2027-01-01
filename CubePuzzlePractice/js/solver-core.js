@@ -45,7 +45,7 @@ export function whiteCrossShapeDone(s) {
 
 export function whiteCrossDone(s) {
   if (!whiteCrossShapeDone(s)) return false;
-  return f(s, 'F', 1) === 'R' && f(s, 'R', 1) === 'G' && f(s, 'B', 1) === 'O' && f(s, 'L', 1) === 'B';
+  return f(s, 'F', 1) === 'R' && f(s, 'R', 1) === 'B' && f(s, 'B', 1) === 'O' && f(s, 'L', 1) === 'G';
 }
 
 export function whiteCornersDone(s) {
@@ -53,9 +53,9 @@ export function whiteCornersDone(s) {
   const u = f(s, 'U', 0) === 'W' && f(s, 'U', 2) === 'W' && f(s, 'U', 6) === 'W' && f(s, 'U', 8) === 'W';
   const sides =
     f(s, 'F', 0) === 'R' && f(s, 'F', 2) === 'R' &&
-    f(s, 'R', 0) === 'G' && f(s, 'R', 2) === 'G' &&
+    f(s, 'R', 0) === 'B' && f(s, 'R', 2) === 'B' &&
     f(s, 'B', 0) === 'O' && f(s, 'B', 2) === 'O' &&
-    f(s, 'L', 0) === 'B' && f(s, 'L', 2) === 'B';
+    f(s, 'L', 0) === 'G' && f(s, 'L', 2) === 'G';
   return u && sides;
 }
 
@@ -63,9 +63,9 @@ export function middleLayerDone(s) {
   if (!whiteCornersDone(s)) return false;
   return (
     f(s, 'F', 3) === 'R' && f(s, 'F', 5) === 'R' &&
-    f(s, 'R', 3) === 'G' && f(s, 'R', 5) === 'G' &&
+    f(s, 'R', 3) === 'B' && f(s, 'R', 5) === 'B' &&
     f(s, 'B', 3) === 'O' && f(s, 'B', 5) === 'O' &&
-    f(s, 'L', 3) === 'B' && f(s, 'L', 5) === 'B'
+    f(s, 'L', 3) === 'G' && f(s, 'L', 5) === 'G'
   );
 }
 
@@ -76,7 +76,7 @@ export function yellowCrossDone(s) {
 
 export function yellowEdgesAligned(s) {
   if (!yellowCrossDone(s)) return false;
-  return f(s, 'F', 7) === 'R' && f(s, 'R', 7) === 'G' && f(s, 'B', 7) === 'O' && f(s, 'L', 7) === 'B';
+  return f(s, 'F', 7) === 'R' && f(s, 'R', 7) === 'B' && f(s, 'B', 7) === 'O' && f(s, 'L', 7) === 'G';
 }
 
 export function yellowCornersPositioned(s) {
@@ -86,10 +86,10 @@ export function yellowCornersPositioned(s) {
     return set === [ca, cb, 'Y'].sort().join('');
   };
   return (
-    check('F', 8, 'R', 6, 'R', 'G', 2) &&
-    check('R', 8, 'B', 6, 'G', 'O', 8) &&
-    check('B', 8, 'L', 6, 'O', 'B', 6) &&
-    check('L', 8, 'F', 6, 'B', 'R', 0)
+    check('F', 8, 'R', 6, 'R', 'B', 2) &&
+    check('R', 8, 'B', 6, 'B', 'O', 8) &&
+    check('B', 8, 'L', 6, 'O', 'G', 6) &&
+    check('L', 8, 'F', 6, 'G', 'R', 0)
   );
 }
 
