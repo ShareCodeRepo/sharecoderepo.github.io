@@ -1,3 +1,13 @@
+/*
+ * styles.css
+ * -----------------------------------------------------------------------------
+ * 3×3 루빅스 큐브 마스터 커스텀 스타일시트 (vendor/tailwind.css 보조).
+ * - 레이아웃: 좌측 3D 뷰포트(#left-panel) + 우측 컨트롤 패널(#right-panel)
+ * - 캔버스 오버레이: 면 회전 버튼(.cube-face-btn), 면 방향 라벨(.face-dir-label), 큰 동작 표시
+ * - 우측 패널: 탭(.tab-btn), 기능 버튼(.mini-btn), 되돌리기 그리드(#restore-list)
+ * - 반응형: 760px 이하 모바일 상하 분할 / 761px 이상 데스크톱 확대 레이아웃
+ * - 도움말: `?` 버튼(.help-btn) 및 탭별 강조색이 적용되는 모달(.help-modal)
+ */
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin:0; padding:0; width:100%; height:100vh; height:100dvh; overflow:hidden; font-family:'Noto Sans KR','Inter',sans-serif; background:#0b0f19; color:#f1f5f9; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     button, input, select, textarea { touch-action: manipulation; }

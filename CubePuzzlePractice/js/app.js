@@ -1,3 +1,16 @@
+/**
+ * app.js
+ * -----------------------------------------------------------------------------
+ * 3×3 루빅스 큐브 마스터 메인 오케스트레이터 모듈.
+ *
+ * 각 책임은 하위 ES 모듈로 분리되어 있으며, 이 파일은 상태 소유 및 모듈 연결을 담당한다:
+ * - `./cube-core.js`   : 54개 facelet 논리 상태(SSOT), 이동 변환/정규화, 기본 검증
+ * - `./lessons.js`     : 초급 8단계(LBL) 및 CFOP 2-look 레슨 데이터
+ * - `./renderer.js`    : Three.js 3D 렌더링, 애니메이션, 레이어 하이라이트, 면 방향 라벨
+ * - `./solver.js`      : 초보자 8단계 분석/솔버, Web Worker 래퍼, Kociemba 어댑터
+ * - `./color-input.js` : 실물 큐브 6면 색상 입력, 유효성 검증, 자동 채우기(확정/추정)
+ * - `./help.js`        : `?` 버튼 및 탭별 상황 도움말 모달
+ */
 import {
   STORAGE_KEY,
   MOVE_DESCRIPTIONS,
@@ -17,6 +30,10 @@ import { createCubeRenderer } from './renderer.js';
 import { analyzeStage, createSolverApi } from './solver.js';
 import { initColorInput } from './color-input.js';
 
+/**
+ * 전역 예외 핸들러: 콘솔에는 항상 기록하고, URL에 `?debug=1`이 있을 때만 화면 하단에 오류 박스를 표시한다.
+ * 동일 메시지/위치의 반복 오류는 `__globalErrSeen` 맵으로 중복 출력 방지한다.
+ */
 // Global error display (visible debug overlay only with ?debug=1)
 const DEBUG_ERRORS = /[?&]debug=1(?:&|$)/.test(location.search);
 window.addEventListener('error', function (e) {
@@ -1045,6 +1062,7 @@ function selfTest() {
 // =========================================================================
 // 9. UI Wiring
 // =========================================================================
+/** 우측 패널 탭을 전환하고 각 탭의 UI 상태/도움말 버튼을 동기화한다. */
 function showPanel(tab) {
   const tabChanged = mode !== tab;
   mode = tab;
@@ -1343,6 +1361,11 @@ document.addEventListener('keyup', (e) => { if (e.code === 'Space' && e.target.m
 // =========================================================================
 // 10. Init
 // =========================================================================
+/**
+ * 앱 진입점 (`window.load`):
+ * 1) 저장 상태 복원 → 2) 3D 렌더러 초기화 → 3) 논리/3D 동기화
+ * 4) 단계 목록·레슨·연습·통계 렌더링 → 5) 코어 자가진단 실행 → 6) 렌더 루프 시작
+ */
 function init() {
   loadState();
   try {

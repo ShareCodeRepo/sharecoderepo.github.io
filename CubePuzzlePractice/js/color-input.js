@@ -1,3 +1,16 @@
+/**
+ * color-input.js
+ * -----------------------------------------------------------------------------
+ * 자동 풀이 탭의 "실물 큐브 입력 (6면 색상)" UI, 유효성 검증, 부분 입력 자동 채우기 모듈.
+ *
+ * 주요 기능:
+ * - `validateInputFaces(faces)` : 색상별 9개, 센터 고정, 코너 8·엣지 12 실존/중복,
+ *   코너 꼬임 합(mod 3), 엣지 뒤집힘 합(mod 2), 순열 홀짝 일치, cube.js 파싱 검증
+ * - `autoCompletePartialFaces(faces, opts)` : 조각 단위 백트래킹 + MRV + 패리티 가지치기
+ *   · mode='certain' : 100% 수학적으로 확정되는 빈칸만 채움 (다른 색으로 유효한 해가 없는 칸)
+ *   · mode='guess'   : 입력 제약/패리티를 만족하는 첫 번째 유효 상태를 채움
+ * - `initColorInput(ctx)` : 팔레트/6면 그리드 렌더링, 묶음 되돌리기 스택, JSON 입출력 바인딩
+ */
 import {
   STORAGE_KEY,
   FACE_ORDER,
@@ -19,10 +32,12 @@ const COLOR_HEX_UI = {
 const COLOR_ORDER = ['W', 'Y', 'R', 'O', 'G', 'B'];
 const EMPTY_COLOR = '';
 
+/** 8개 코너 슬롯의 facelet 좌표 [face, idx, face, idx, face, idx] (외부에서 시계 방향 정렬) */
 const CORNER_FACELETS = [
   ['U', 8, 'R', 0, 'F', 2], ['U', 6, 'F', 0, 'L', 2], ['U', 0, 'L', 0, 'B', 2], ['U', 2, 'B', 0, 'R', 2],
   ['D', 2, 'F', 8, 'R', 6], ['D', 0, 'L', 8, 'F', 6], ['D', 6, 'B', 8, 'L', 6], ['D', 8, 'R', 8, 'B', 6],
 ];
+/** 12개 엣지 슬롯의 facelet 좌표 [face, idx, face, idx] */
 const EDGE_FACELETS = [
   ['U', 5, 'R', 1], ['U', 7, 'F', 1], ['U', 3, 'L', 1], ['U', 1, 'B', 1],
   ['D', 5, 'R', 7], ['D', 1, 'F', 7], ['D', 3, 'L', 7], ['D', 7, 'B', 7],
@@ -45,6 +60,7 @@ function paintColorName(c) {
   return COLOR_NAME[c] || c;
 }
 
+/** 순열의 반전 수(inversion count) 홀짝성(0=짝수, 1=홀수)을 반환한다. */
 function permParity(arr) {
   let p = 0;
   for (let i = 0; i < arr.length; i++) {
@@ -53,6 +69,10 @@ function permParity(arr) {
   return p;
 }
 
+/**
+ * 6면 54칸 입력 상태가 물리적으로 조립·해법 가능한 합법 루빅스 큐브인지 전체 검증한다.
+ * 빈칸이 있거나 색 개수가 맞지 않으면 조각/패리티 검사를 건너뛰고 즉시 오류를 반환한다.
+ */
 export function validateInputFaces(faces) {
   const errors = [];
   const counts = { W: 0, Y: 0, R: 0, O: 0, G: 0, B: 0 };
@@ -398,6 +418,9 @@ export function autoCompletePartialFaces(inputFaces, { mode = 'certain', maxMs =
   };
 }
 
+/**
+ * 실물 큐브 6면 입력 UI(팔레트, 그리드, 자동 채우기, 검사, 적용, 묶음 되돌리기, JSON 입출력)를 초기화한다.
+ */
 export function initColorInput({
   $,
   getCubeState,

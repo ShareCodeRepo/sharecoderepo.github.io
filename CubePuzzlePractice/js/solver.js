@@ -1,3 +1,15 @@
+/**
+ * solver.js
+ * -----------------------------------------------------------------------------
+ * 상태 기반 큐브 단계 분석, 초보자 8단계 솔버, 수열 최적화, Web Worker 어댑터 모듈.
+ *
+ * 구성:
+ * 1) `analyzeStage(state)` : 현재 큐브가 초보자 8단계 중 어디까지 완료됐는지 판정
+ * 2) `optimizeMoves(moves)` : 연속/반대면 사이 같은 면 회전을 합치거나 상쇄
+ * 3) `solveBeginnerByStages(state)` : 메인 스레드 초보자 8단계 탐색 솔버
+ *    (주의: `vendor/beginner-worker.js`와 로직 동기화 유지 필요)
+ * 4) `createSolverApi({ $ })` : 초보자/Kociemba Web Worker 우선 실행 및 메인 스레드 폴백 래퍼
+ */
 import {
   FACE_ORDER,
   applyMoveToFaces,
@@ -7,10 +19,12 @@ import {
   CubeCore,
 } from './cube-core.js';
 
+/** 논리 상태의 특정 면/인덱스 스티커 색상을 읽는 짧은 헬퍼 */
 function f(state, face, idx) {
   return state.faces[face][idx];
 }
 
+/** 이동 수열을 상태에 적용하고 이력/이동 수를 함께 갱신한다. */
 function applySeq(state, seq, source = 'solver') {
   for (const m of seq) {
     applyMoveToFaces(state.faces, m);
@@ -84,6 +98,11 @@ function yellowCornersOriented(s) {
   return f(s, 'D', 0) === 'Y' && f(s, 'D', 2) === 'Y' && f(s, 'D', 6) === 'Y' && f(s, 'D', 8) === 'Y';
 }
 
+/**
+ * 현재 큐브 상태를 초보자 8단계 기준으로 분석해 다음 목표 단계를 반환한다.
+ * 앞 단계가 완료되지 않았으면 후속 단계 조건을 만족해도 앞 단계로 판정한다(오판 방지).
+ * @returns {{ id: string, label: string, progress: string, detail: string }}
+ */
 export function analyzeStage(state) {
   if (solved(state)) return { id: 'done', label: '완성', progress: '8/8', detail: '큐브가 완성되었습니다.' };
   if (yellowCornersOriented(state)) return { id: 'b8', label: '8단계 마무리', progress: '8/8', detail: '노란 코너 방향/최종 정렬만 남았습니다.' };
@@ -97,6 +116,10 @@ export function analyzeStage(state) {
   return { id: 'b1', label: '1단계 · 흰색 십자가 모양', progress: '0/8', detail: '흰색 십자가 모양부터 만드세요.' };
 }
 
+/**
+ * 이동 수열에서 (1) 같은 면 연속 회전, (2) 서로 교환 가능한 반대면(U/D, R/L, F/B) 사이에 낀
+ * 같은 면 회전을 반복적으로 합치거나 상쇄한다. (최대 20패스)
+ */
 export function optimizeMoves(moves) {
   const turns = (m) => (m.endsWith('2') ? 2 : m.endsWith("'") ? 3 : 1);
   const name = (face, t) => face + ['', '', '2', "'"][t];
@@ -144,6 +167,11 @@ export function optimizeMoves(moves) {
   return out;
 }
 
+/**
+ * 초보자 8단계 상태 기반 솔버 (URFDLB 54자 순열 테이블 기반).
+ * 각 단계는 이전 단계의 완료 조각을 보존(`keep`)하면서 새 조각을 추가하거나 매크로로 탐색한다.
+ * 주의: 이 함수 수정 시 `vendor/beginner-worker.js`도 함께 동기화해야 한다.
+ */
 export function solveBeginnerByStages(state) {
   const SOLVED = 'URFDLB'.split('').map((c) => c.repeat(9)).join('');
   const PERM = {};
@@ -304,6 +332,10 @@ export function solveBeginnerByStages(state) {
   };
 }
 
+/**
+ * 초보자/Kociemba Web Worker 및 메인 스레드 폴백 실행 API를 생성한다.
+ * 워커 스크립트 URL에는 `#app-version` 기반 `?v=` 쿼리를 붙여 캐시 무효화를 처리한다.
+ */
 export function createSolverApi({ $ }) {
   let _beginnerWorker = null;
   let _beginnerWorkerFailed = false;

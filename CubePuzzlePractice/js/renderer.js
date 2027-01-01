@@ -1,9 +1,24 @@
+/**
+ * renderer.js
+ * -----------------------------------------------------------------------------
+ * Three.js 기반 3×3 루빅스 큐브 3D 렌더러 및 회전 애니메이션 모듈.
+ *
+ * - 27개 큐비(`cubies`) 생성 및 논리 면 상태(`faces`)로부터 직접 3D 재구성
+ * - 레이어 단위 피벗 회전 애니메이션(ease-in-out cubic) 및 시안색 회전 레이어 외곽선
+ * - 학습 단계용 정적 레이어 하이라이트(주황색 외곽선)
+ * - 카메라 투영 기반 면 방향 라벨(`U/D/R/L/F/B`) 오버레이 업데이트
+ * - WebGL context lost / restored 및 ResizeObserver 반응형 크기 조정 처리
+ */
 import { normalizeMove, now } from './cube-core.js';
 
+/** 초기/초기화 시 기본 카메라 좌표 */
 const DEFAULT_CAM_POS = { x: 5.6, y: 4.6, z: 6.4 };
+/** 큐비 한 변 길이 / 인접 큐비 중심 간격 */
 const CUBIE_SIZE = 0.96;
 const SPACING = 1.02;
+/** 큐비 내부 바디 색상 (슬레이트 다크) */
 const CORE_COLOR = 0x0f172a;
+/** 완성 큐브의 방향별 기본 스티커 색상 (cube-core.js의 FACE_COLOR와 일치) */
 const STICKER_COLORS = {
   right: 0x16a34a,
   left: 0x2563eb,
@@ -12,6 +27,7 @@ const STICKER_COLORS = {
   front: 0xef4444,
   back: 0xf97316,
 };
+/** 논리 색상 문자 → 3D 스티커 16진수 색상 매핑 */
 const STICKER_HEX = {
   Y: 0xfacc15,
   G: 0x16a34a,
@@ -20,6 +36,7 @@ const STICKER_HEX = {
   B: 0x2563eb,
   O: 0xf97316,
 };
+/** 카메라 기준 가시성 판정에 사용하는 6면 법선 벡터 */
 const FACE_DIR_DEFS = [
   { key: 'U', normal: [0, 1, 0] },
   { key: 'D', normal: [0, -1, 0] },
@@ -29,6 +46,11 @@ const FACE_DIR_DEFS = [
   { key: 'B', normal: [0, 0, -1] },
 ];
 
+/**
+ * 표준 이동 기호(`R`, `U'`, `F2` 등)를 3D 회전 축(`axis`), 레이어 인덱스(`-1|1`), 회전 각도(`rad`)로 변환한다.
+ * @param {string} move
+ * @returns {{ axis: 'x'|'y'|'z', layer: number, angle: number } | null}
+ */
 export function parseMoveSpec(move) {
   const m = normalizeMove(move);
   if (!m) return null;
@@ -48,6 +70,10 @@ export function parseMoveSpec(move) {
   }
 }
 
+/**
+ * Three.js 큐브 렌더러 인스턴스를 생성한다.
+ * 앱 상태와 느슨하게 결합하기 위해 속도 조회·오버레이 상태 표시·큰 동작 표시 콜백을 주입받는다.
+ */
 export function createCubeRenderer({ $, container, getAnimationSpeed, setOverlayStatus, showMoveIndicator }) {
   let scene = null;
   let camera = null;
@@ -127,6 +153,7 @@ export function createCubeRenderer({ $, container, getAnimationSpeed, setOverlay
     }
   }
 
+  /** 둥근 사각형 스티커와 은은한 상단 하이라이트 그라디언트가 그려진 캔버스 텍스처를 생성한다. */
   function createStickerTexture(hexColor) {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
@@ -244,6 +271,10 @@ export function createCubeRenderer({ $, container, getAnimationSpeed, setOverlay
     }
   }
 
+  /**
+   * 54개 논리 스티커 상태(`faces`)에서 3D 큐브의 27개 큐비 재질을 직접 재구성한다.
+   * 이동 이력 재생과 무관하게 항상 논리 상태(SSOT)와 3D 화면을 일치시키기 위해 사용한다.
+   */
   function buildCubeFromFaces(faces) {
     buildCube();
     if (!threeReady || !cubeRoot) return;
@@ -269,6 +300,10 @@ export function createCubeRenderer({ $, container, getAnimationSpeed, setOverlay
     }
   }
 
+  /**
+   * 회전 애니메이션이 끝난 피벗 그룹의 자식 큐비들을 `cubeRoot`로 재부착(attach)하고
+   * 부동소수점 오차를 제거하기 위해 좌표를 `SPACING` 격자에 반올림 스냅한다.
+   */
   function finishTurn(pivot) {
     pivot.updateMatrixWorld();
     [...pivot.children].forEach((c) => {
@@ -289,6 +324,10 @@ export function createCubeRenderer({ $, container, getAnimationSpeed, setOverlay
     finishTurn(pivot);
   }
 
+  /**
+   * 지정한 이동을 3D 레이어 회전 애니메이션으로 재생한다.
+   * WebGL 초기화 실패 시에는 논리 콜백만 즉시 실행하는 폴백으로 동작한다.
+   */
   function animateMove(move, onComplete, displayMove = move) {
     const spec = parseMoveSpec(move);
     if (!spec) return false;
