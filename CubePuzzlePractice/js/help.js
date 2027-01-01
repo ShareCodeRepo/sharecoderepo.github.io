@@ -10,13 +10,14 @@
 export function initHelp(ctx) {
     // 11.5. 탭별 상황 도움말 (? 버튼 + 모달)
     // =========================================================================
-    const HELP_TAB_META = {
-      learn: { icon:'📘', name:'학습' },
-      practice: { icon:'🎯', name:'연습' },
-      solve: { icon:'🧩', name:'자동 풀이' },
-      stats: { icon:'📊', name:'통계·저장' },
+        const HELP_TAB_META = {
+      learn: { icon:'📖', name:'학습' },
+      practice: { icon:'🎮', name:'연습' },
+      solve: { icon:'🤖', name:'자동 풀이' },
+      stats: { icon:'📊·설정', name:'통계·설정' },
+      etc: { icon:'📝', name:'기타' },
     };
-    const HELP_TAB_ORDER = ['learn', 'practice', 'solve', 'stats'];
+    const HELP_TAB_ORDER = ['learn', 'practice', 'solve', 'stats', 'etc'];
     let helpOpen = false;
     let _helpTab = 'learn';
     let _helpLastFocus = null;
@@ -237,6 +238,27 @@ export function initHelp(ctx) {
     // -------------------------------------------------------------------------
     // 통계·저장 탭 도움말
     // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // 기타 탭 도움말
+    // -------------------------------------------------------------------------
+    function helpEtc(){
+      const body = [
+        hSection('자주 쓰는 공식/요령', hList([
+          `<b>1. 흰색 십자가 맞추기</b><br>흰색 센터를 기준으로 흰색 엣지 4개를 십자(+) 모양으로 맞춥니다. 맞춘 뒤에는 옆면 색도 가운데 센터 색과 일치하는지 확인합니다.`,
+          `<b>2. 2층까지 맞추기 공식</b><br><b>내반올래시</b> (9시 - 12시)`,
+          `<b>3. T자 맞추기 공식</b><br><b>올돌내</b>`,
+          `<b>4. T자 아래 채워넣기 공식</b><br><b>돌올돌내 돌돌 올돌내</b>`,
+        ], true), '📝'),
+        hCallout('<b>팁</b> 위 공식 이름은 손동작 암기용 별칭입니다. 실제 적용 시에는 현재 큐브 방향(앞/오른쪽 면 기준)을 먼저 확인하세요.'),
+      ].join('');
+      return {
+        title: '기타',
+        badge: '공식 메모',
+        subtitle: '자주 쓰는 기본 공식/요령을 빠르게 확인합니다.',
+        body,
+      };
+    }
+
     function helpStats(){
       const fmtMs = ms => ms == null ? '-' : (ms / 1000).toFixed(1) + '초';
       const store = ctx.$('storage-status') ? ctx.$('storage-status').textContent.trim() : '';
@@ -341,6 +363,7 @@ export function initHelp(ctx) {
         if (key === 'learn') data = helpLearn();
         else if (key === 'practice') data = helpPractice();
         else if (key === 'solve') data = helpSolve();
+        else if (key === 'etc') data = helpEtc();
         else data = helpStats();
       } catch (err) {
         data = {
