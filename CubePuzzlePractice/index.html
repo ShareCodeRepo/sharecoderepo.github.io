@@ -15,7 +15,7 @@
   <!-- Optional: cube.js solver (Kociemba-style two-phase) for state-based auto solve -->
   <script src="./vendor/cube.js" defer></script>
   <script src="./vendor/solve.js" defer></script>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=1.67" />
 </head>
 <body>
   <div id="app-root">
@@ -230,10 +230,10 @@
             </span>
           </button>
           <div id="color-input-body" class="mt-2">
-            <div class="text-[10px] text-slate-400 mb-2">팔레트에서 색을 고른 뒤 칸을 클릭하세요. (색상별 최대 9개 · 지우개로 칸 비우기 · 센터 고정)</div>
+            <div class="text-[10px] text-slate-400 mb-2">색 선택 후 칸 클릭 (색상당 9개 · 센터 고정)</div>
             <div id="color-palette" class="grid grid-cols-7 gap-1 mb-2"></div>
             <div id="color-input-grid" class="grid grid-cols-3 gap-1.5"></div>
-            <div class="space-y-1.5 mt-2">
+            <div class="flex flex-col gap-1.5 mt-2">
               <div class="grid grid-cols-4 gap-1">
                 <button id="btn-color-autofill" type="button" class="mini-btn px-1 py-1 text-[10px] text-emerald-300 border-emerald-500/30 bg-emerald-500/10" title="수학적으로 100% 확정되는 빈칸만 자동으로 채웁니다">확정 채우기</button>
                 <button id="btn-color-guess" type="button" class="mini-btn px-1 py-1 text-[10px] text-amber-300 border-amber-500/30 bg-amber-500/10" title="빈칸을 유효한 큐브 상태 1개로 추정해서 채웁니다 (실물과 다를 수 있음)">추정 완성</button>

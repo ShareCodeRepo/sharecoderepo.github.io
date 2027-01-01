@@ -62,7 +62,8 @@
     #right-panel::-webkit-scrollbar { width:5px; } #right-panel::-webkit-scrollbar-thumb { background:#334155; border-radius:9999px; }
     .move-chip-active { background:linear-gradient(135deg,#3b82f6,#06b6d4); color:#fff; border-color:#7dd3fc; box-shadow:0 0 10px rgba(56,189,248,.55); transform:scale(1.06); }
     .move-chip-done { background:#1e293b; color:#64748b; border-color:#334155; }
-    .tab-btn { padding:6px 4px; border-radius:8px; background:#1e293b; border:1px solid #334155; font-size:11px; color:#cbd5e1; }
+    .tab-btn { padding:6px 4px; border-radius:8px; background:#1e293b; border:1px solid #334155; font-size:11px; color:#cbd5e1; transition:border-color .15s ease, background .15s ease; }
+    .tab-btn:hover { border-color:#38bdf8; color:#fff; }
     .tab-btn.active { background:#0369a1; color:#fff; border-color:#38bdf8; }
     .panel-card { background:rgba(2,6,23,.55); border:1px solid #1e293b; border-radius:10px; padding:8px; }
     #restore-list { grid-template-columns: minmax(0, 1fr); list-style: none; max-height: 200px; }
@@ -78,12 +79,15 @@
       .restore-desc { font-size: 12px; }
       .restore-chk { font-size: 11px; }
     }
-    .mini-btn { padding:6px 6px; border-radius:8px; background:#1e293b; border:1px solid #334155; font-size:11px; color:#fff; }
+    .mini-btn { padding:6px 6px; border-radius:8px; background:#1e293b; border:1px solid #334155; font-size:11px; color:#fff; transition:border-color .15s ease, background .15s ease; }
     .collapse-head { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0; border:0; background:transparent; color:inherit; cursor:pointer; text-align:left; }
     .collapse-head:hover { filter:brightness(1.15); }
     .solve-stage-meta-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:4px; }
     .solve-auto-collapse { display:inline-flex; align-items:center; gap:4px; font-size:10px; color:#cbd5e1; cursor:pointer; user-select:none; }
-    .mini-btn:hover { background:#334155; } .mini-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .mini-btn:hover:not(:disabled) { background:#334155; border-color:#38bdf8; }
+    .mini-btn:disabled { opacity:.4; cursor:not-allowed; }
+    #btn-reset-camera { transition:border-color .15s ease, background .15s ease; }
+    #btn-reset-camera:hover { border-color:#38bdf8; }
     input[type="range"] { accent-color:#38bdf8; }
     [hidden] { display: none !important; }
     @media (max-width: 760px) {
