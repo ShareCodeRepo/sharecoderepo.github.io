@@ -520,7 +520,8 @@ export function initColorInput({
     if (!host) return;
     host.innerHTML = '';
     const names = { U: '윗면 U', R: '오른쪽 R', F: '앞 F', D: '아랫면 D', L: '왼쪽 L', B: '뒤 B' };
-    for (const face of ['U', 'R', 'F', 'D', 'L', 'B']) {
+    // 화면 배치: 1행(왼쪽-앞-오른쪽) / 2행(윗면-뒤-아랫면)
+    for (const face of ['L', 'F', 'R', 'U', 'B', 'D']) {
       const wrap = document.createElement('div');
       wrap.className = 'border border-slate-700/60 rounded-md p-1.5 bg-slate-950/20';
       const title = document.createElement('div');
