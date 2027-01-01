@@ -638,6 +638,25 @@ export function initColorInput({
     loadFaces(solvedFaces());
     $('color-input-status').textContent = '완성 상태로 초기화했습니다.';
   });
+  const btnClear = $('btn-color-clear');
+  if (btnClear) btnClear.addEventListener('click', () => {
+    const undoBatch = [];
+    document.querySelectorAll('#color-input-grid [data-face][data-idx]').forEach((el) => {
+      if (Number(el.dataset.idx) === 4) return;
+      const cur = el.dataset.color || '';
+      if (cur === '') return;
+      undoBatch.push({ face: el.dataset.face, idx: Number(el.dataset.idx), color: cur });
+      setCellColor(el, EMPTY_COLOR);
+    });
+    if (undoBatch.length > 0) {
+      _inputUndoStack.push(undoBatch);
+      if (_inputUndoStack.length > 200) _inputUndoStack.shift();
+    }
+    updateColorPaletteCounts();
+    $('color-input-status').textContent = undoBatch.length > 0
+      ? `센터를 제외한 색 ${undoBatch.length}칸을 지웠습니다.`
+      : '지울 색이 없습니다.';
+  });
   $('btn-color-check').addEventListener('click', () => {
     const v = validateInputFaces(getInputFaces());
     $('color-input-status').textContent = v.ok
