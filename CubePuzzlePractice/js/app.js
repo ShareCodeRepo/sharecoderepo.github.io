@@ -1,3 +1,6 @@
+import { STORAGE_KEY, MOVE_DESCRIPTIONS, MOVE_BUTTON_LABELS, moveLabel, invertMove, normalizeMove, parseAlgorithm, moveDirKorean, clone, now, FACE_ORDER, FACE_COLOR, COLOR_NAME, solvedFaces, MOVE_CYCLES, applyCycle, applyMoveToFaces, applyAlgToFaces, COLOR_TO_FACE, facesToString, isSolvedFaces, countColors, validateFaces, CubeCore } from './cube-core.js';
+import { initHelp } from './help.js';
+import { LESSONS } from './lessons.js';
     // Global error display (visible debug overlay only with ?debug=1)
     const DEBUG_ERRORS = /[?&]debug=1(?:&|$)/.test(location.search);
     window.addEventListener('error', function(e){
@@ -23,161 +26,9 @@
     // 0. Utilities
     // =========================================================================
     const $ = (id) => document.getElementById(id);
-    const STORAGE_KEY = 'rubiks-cube-master:v1';
-    const MOVE_DESCRIPTIONS = {
-      "R":"오른쪽 올리기","R'":"오른쪽 내리기","R2":"오른쪽 두 번",
-      "L":"왼쪽 내리기","L'":"왼쪽 올리기","L2":"왼쪽 두 번",
-      "U":"윗면 왼쪽으로","U'":"윗면 오른쪽으로","U2":"윗면 두 번",
-      "D":"아랫면 오른쪽으로","D'":"아랫면 왼쪽으로","D2":"아랫면 두 번",
-      "F":"앞면 시계 방향","F'":"앞면 반시계 방향","F2":"앞면 두 번",
-      "B":"뒷면 반시계 방향(뒤에서 볼 때)","B'":"뒷면 시계 방향(뒤에서 볼 때)","B2":"뒷면 두 번"
-    };
-
-    // 캔버스 버튼 표기와 동일한 방향 라벨
-    const MOVE_BUTTON_LABELS = {
-      "R":"R↑","R'":"R↓","R2":"R2",
-      "L":"L↓","L'":"L↑","L2":"L2",
-      "U":"U←","U'":"U→","U2":"U2",
-      "D":"D→","D'":"D←","D2":"D2",
-      "F":"F→","F'":"F←","F2":"F2",
-      "B":"B←","B'":"B→","B2":"B2"
-    };
-    function moveLabel(move){ return MOVE_BUTTON_LABELS[move] || move; }
-    function invertMove(move){ if (move.endsWith('2')) return move; if (move.endsWith("'")) return move[0]; return move + "'"; }
-    function normalizeMove(move){ const m=String(move).trim().toUpperCase().replace(/′/g,"'"); return /^[RUFLDB][2']?$/.test(m)?m:null; }
-    function parseAlgorithm(text){ return String(text||'').trim().split(/\s+/).filter(Boolean).map(normalizeMove).filter(Boolean); }
-    function moveDirKorean(move){
-      if (move.endsWith('2')) return '180도 (두 번)';
-      const prime = move.endsWith("'");
-      const face = move[0];
-      const map = {
-        R: prime ? '내리기' : '올리기',
-        L: prime ? '올리기' : '내리기',
-        U: prime ? '오른쪽으로' : '왼쪽으로',
-        D: prime ? '왼쪽으로' : '오른쪽으로',
-        F: prime ? '반시계 방향' : '시계 방향',
-        B: prime ? '반시계 방향(뒤에서)' : '시계 방향(뒤에서)',
-      };
-      return map[face] || (prime ? '반시계 방향' : '시계 방향');
-    }
-    function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
-    function now(){ return performance.now(); }
-
-    // =========================================================================
-    // 1. Core CubeState (54 facelets) - SSOT
-    // Faces: U,R,F,D,L,B each 9 stickers (0-8 row-major, looking at face)
-    // Colors: U=Y, R=G, F=R, D=W, L=B, B=O
-    // =========================================================================
-    const FACE_ORDER = ['U','R','F','D','L','B'];
-    const FACE_COLOR = { U:'W', R:'G', F:'R', D:'Y', L:'B', B:'O' };
-    const COLOR_NAME = { Y:'노랑', G:'초록', R:'빨강', W:'흰색', B:'파랑', O:'주황' };
-
-    function solvedFaces(){
-      const faces = {}; for (const f of FACE_ORDER) faces[f]=Array(9).fill(FACE_COLOR[f]); return faces;
-    }
-
-    // Rotation cycles for clockwise quarter turns.
-    // Each cycle is [ [face,index], ... ] meaning a <- b <- c <- d <- a
-    const MOVE_CYCLES = {
-      U: [
-        [['U',0],['U',6],['U',8],['U',2]], [['U',1],['U',3],['U',7],['U',5]],
-        [['F',0],['R',0],['B',0],['L',0]], [['F',1],['R',1],['B',1],['L',1]], [['F',2],['R',2],['B',2],['L',2]]
-      ],
-      D: [
-        [['D',0],['D',6],['D',8],['D',2]], [['D',1],['D',3],['D',7],['D',5]],
-        [['F',6],['L',6],['B',6],['R',6]], [['F',7],['L',7],['B',7],['R',7]], [['F',8],['L',8],['B',8],['R',8]]
-      ],
-      F: [
-        [['F',0],['F',6],['F',8],['F',2]], [['F',1],['F',3],['F',7],['F',5]],
-        [['U',6],['L',8],['D',2],['R',0]], [['U',7],['L',5],['D',1],['R',3]], [['U',8],['L',2],['D',0],['R',6]]
-      ],
-      B: [
-        [['B',0],['B',6],['B',8],['B',2]], [['B',1],['B',3],['B',7],['B',5]],
-        [['U',0],['R',2],['D',8],['L',6]], [['U',1],['R',5],['D',7],['L',3]], [['U',2],['R',8],['D',6],['L',0]]
-      ],
-      R: [
-        [['R',0],['R',6],['R',8],['R',2]], [['R',1],['R',3],['R',7],['R',5]],
-        [['U',2],['F',2],['D',2],['B',6]], [['U',5],['F',5],['D',5],['B',3]], [['U',8],['F',8],['D',8],['B',0]]
-      ],
-      L: [
-        [['L',0],['L',6],['L',8],['L',2]], [['L',1],['L',3],['L',7],['L',5]],
-        [['U',0],['B',8],['D',0],['F',0]], [['U',3],['B',5],['D',3],['F',3]], [['U',6],['B',2],['D',6],['F',6]]
-      ]
-    };
-
-    function applyCycle(faces, cycle){
-      const vals = cycle.map(([f,i]) => faces[f][i]);
-      for (let i=0;i<cycle.length;i++){
-        const [f,idx] = cycle[i];
-        const from = (i+1) % cycle.length; // i gets value from i+1? we want a<-b<-c<-d<-a
-        faces[f][idx] = vals[from];
-      }
-    }
-    function applyMoveToFaces(faces, move){
-      const m = normalizeMove(move); if(!m) return false;
-      const base = m[0]; const turns = m.endsWith('2') ? 2 : (m.endsWith("'") ? 3 : 1);
-      for (let t=0;t<turns;t++) for (const cyc of MOVE_CYCLES[base]) applyCycle(faces, cyc);
-      return true;
-    }
-    function applyAlgToFaces(faces, alg){ for (const mv of alg) applyMoveToFaces(faces, mv); }
-
-    const COLOR_TO_FACE = { W:'U', G:'R', R:'F', Y:'D', B:'L', O:'B' };
-    function facesToString(faces){ return FACE_ORDER.map(f=>faces[f].map(c=>COLOR_TO_FACE[c]||c).join('')).join(''); }
-    function isSolvedFaces(faces){ return FACE_ORDER.every(f => faces[f].every(c => c===FACE_COLOR[f])); }
-
-    function countColors(faces){
-      const counts = {}; for (const f of FACE_ORDER) for (const c of faces[f]) counts[c]=(counts[c]||0)+1; return counts;
-    }
-    function validateFaces(faces){
-      const errors = [];
-      for (const f of FACE_ORDER){ if (!faces[f] || faces[f].length!==9) errors.push(`${f}면 데이터가 올바르지 않습니다.`); }
-      const counts = countColors(faces);
-      for (const [color, n] of Object.entries(counts)) if (n!==9) errors.push(`색상 ${COLOR_NAME[color]||color} 개수가 ${n}개입니다(9개여야 함).`);
-      for (const f of FACE_ORDER){ const c = faces[f][4]; if (c !== FACE_COLOR[f]) errors.push(`${f}면 센터 색상이 올바르지 않습니다.`); }
-      // basic parity/orientation validation is possible but simplified here; center+count catches most input errors.
-      return { ok: errors.length===0, errors, counts };
-    }
-
-    const CubeCore = {
-      create(){ return { faces: solvedFaces(), history: [], moveCount: 0 }; },
-      cloneState(state){ return { faces: clone(state.faces), history: [...state.history], moveCount: state.moveCount }; },
-      apply(state, move, source='user'){
-        const m = normalizeMove(move); if(!m) return false;
-        applyMoveToFaces(state.faces, m);
-        state.history.push(m);
-        state.moveCount++;
-        state.lastSource = source;
-        return true;
-      },
-      applyAlg(state, alg, source='solver'){ for(const m of alg) this.apply(state,m,source); },
-      isSolved(state){ return isSolvedFaces(state.faces); },
-      validate(state){ return validateFaces(state.faces); },
-      toFaceletString(state){ return facesToString(state.faces); },
-      reset(state){ state.faces = solvedFaces(); state.history=[]; state.moveCount=0; },
-    };
 
     // =========================================================================
     // 2. Lesson Data (Beginner 8 + CFOP outline) with explain metadata
-    // =========================================================================
-    const LESSONS = {
-      beginner: [
-        { id:'b1-cross', stage:'1/8', stageNum:1, title:'흰색 십자가 모양', goal:'흰색 엣지 4개를 흰색 센터 주변(윗면)에 십자가 모양으로 맞춥니다. 옆면 색은 아직 맞지 않아도 됩니다.', pre:'흰색 센터를 위(U)로 두고 시작합니다.', fromCase:true, moves:['F2'], tip:'흰색 엣지를 하나씩 위 흰색 면으로 올려 십자가 모양을 만듭니다. 옆면 색은 다음 단계에서 맞춥니다.', explains:{ "F2":"앞면을 180° 돌려 앞쪽 윗줄 흰색 엣지를 위 흰색 면으로 보냅니다." }, common:'윗면에 흰색 십자가 모양만 보이면 1단계 완료입니다. 옆면 색이 안 맞아도 괜찮습니다.', repeat:'윗면 흰색 엣지 4개가 십자가 모양이 될 때까지 반복합니다.' },
-        { id:'b2-cross-edges', stage:'2/8', stageNum:2, title:'흰색 십자가 엣지 맞추기', goal:'흰색 십자가 모양을 유지하면서 옆면 엣지 색을 센터와 일치시킵니다.', pre:'1단계 흰색 십자가 모양이 완성되어 있어야 합니다.', fromCase:true, moves:['U'], tip:'흰색 십자가 모양을 만든 뒤 윗면을 돌려 엣지 옆면 색을 센터와 맞춥니다. 한 번에 안 맞으면 엣지를 윗층으로 빼서 다시 넣습니다.', explains:{ "U":"윗면을 왼쪽으로 돌려 흰색 십자가 엣지의 옆면 색을 센터에 맞춥니다." }, common:'흰색만 맞고 옆면 색이 센터와 다르면 아직 2단계가 완료되지 않은 것입니다.', repeat:'흰색 엣지 4개의 옆면 색이 센터와 모두 맞을 때까지 반복합니다.' },
-        { id:'b2-corners', stage:'3/8', stageNum:3, title:'흰색 코너', goal:'흰색 코너 4개를 넣어 1층(흰색 면)을 완성합니다.', pre:'2단계 흰색 십자가 엣지 맞추기까지 완료되어 있어야 합니다.', fromCase:true, moves:['R','U',"R'","U'"], tip:'흰색 코너를 목표 자리 바로 위(윗층)로 가져온 뒤 오른손 공식을 반복합니다. (R U R\' U\')', explains:{ "R":"오른쪽 면을 올려 코너를 윗층으로 빼서 방향을 바꿀 준비를 합니다.","U":"윗면을 왼쪽으로 돌려 코너 위치를 맞춥니다.","R'":"오른쪽 면을 내려 코너를 다시 위층으로 넣습니다.","U'":"윗면을 오른쪽으로 돌려 윗층을 원래 정렬에 가깝게 복원합니다." }, common:'코너가 제자리에 있어도 방향이 틀릴 수 있습니다. 흰색이 위를 볼 때까지 같은 공식을 반복합니다. 공식 중 큐브 전체를 돌리지 마세요.', repeat:'흰색이 위로 향할 때까지 1~5회 반복.' },
-        { id:'b3-second', stage:'4/8', stageNum:4, title:'두 번째 층 엣지', goal:'윗층 엣지를 왼쪽/오른쪽으로 삽입해 두 번째 층을 완성합니다.', pre:'흰색 1층이 완성되어 있어야 합니다. (노란색 없는 엣지 사용)', fromCase:true, moves:['U','R',"U'","R'","U'","F'","U","F"], tip:'앞면 색과 센터를 맞춘 뒤, 엣지가 가야 할 방향(오른쪽/왼쪽)에 따라 공식을 씁니다. (오른쪽 삽입 예시)', explains:{ "U":"윗면을 왼쪽으로 돌려 엣지를 삽입 준비 위치로 보냅니다.","R":"오른쪽 면을 올립니다.","U'":"윗면을 오른쪽으로 돌려 엣지를 분리/연결 위치로 맞춥니다.","R'":"오른쪽 면을 내립니다.","F'":"앞면을 반시계 방향으로 돌려 엣지를 자리로 넣습니다.","F":"앞면을 시계 방향으로 돌려 앞면을 복원합니다." }, common:'노란색이 포함된 엣지는 2층용이 아닙니다. 먼저 윗층에서 노란색 없는 엣지를 찾으세요.', repeat:'2층 엣지 4개가 모두 맞을 때까지.' },
-        { id:'b4-yellow-cross', stage:'5/8', stageNum:5, title:'노란 십자가', goal:'아랫면(노란색)에 십자가를 만듭니다. (점 → ㄱ → ㅡ → 십자)', pre:'2층까지 완성되어야 합니다. (흰색 면은 위)', fromCase:true, moves:['B','R','D',"R'","D'","B'"], tip:'노란색(아랫면) 기준으로 점/ㄱ/ㅡ 모양에 따라 같은 공식을 반복합니다. 앱 매핑(흰색=위, 노란색=아래)에 맞춘 수식입니다.', explains:{ "B":"뒷면을 시계 방향으로 돌려 공식을 시작합니다.","R":"오른쪽 면을 올립니다.","D":"아랫면을 오른쪽으로 돌립니다.","R'":"오른쪽 면을 내립니다.","D'":"아랫면을 왼쪽으로 돌립니다.","B'":"뒷면을 반시계 방향으로 돌려 마무리합니다." }, common:'모양이 안 맞아도 같은 공식을 반복하면 점→ㄱ→ㅡ→십자로 진행됩니다. (노란색은 아랫면)', repeat:'아랫면 노란 십자가가 보일 때까지 반복.' },
-        { id:'b5-yellow-edges', stage:'6/8', stageNum:6, title:'노란 엣지 정렬', goal:'노란 십자는 유지한 채, 아랫면 엣지의 옆면 색을 센터와 맞춥니다.', pre:'노란 십자가가 완성되어 있어야 합니다. (흰색 면은 위)', fromCase:true, moves:['R','D',"R'",'D','R','D2',"R'",'D'], tip:'맞는 옆면이 2개면 그 위치를 기준으로 잡고 실행합니다. 1개만 맞으면 먼저 한 번 실행해 2개를 만듭니다. (앱 매핑: 노란색=아래)', explains:{ "R":"오른쪽 면을 올립니다.","D":"아랫면을 오른쪽으로 돌립니다.","R'":"오른쪽 면을 내립니다.","D2":"아랫면을 두 번(180°) 돌립니다." }, common:'큐브를 잡는 방향이 중요합니다. 맞는 면의 위치 기준을 먼저 확인하세요.', repeat:'옆면 4개가 모두 맞을 때까지 1~2회.' },
-        { id:'b6-corner-pos', stage:'7/8', stageNum:7, title:'노란 코너 위치', goal:'아랫면 코너 4개의 위치를 맞춥니다(방향은 아직 틀려도 됨).', pre:'노란 십자와 옆면 엣지 정렬이 완료되어 있어야 합니다. (흰색 면은 위)', fromCase:true, moves:['D','R',"D'","L'",'D',"R'","D'",'L'], tip:'이미 위치가 맞는 코너가 있으면 그 코너를 앞-오른쪽-아래에 두고 실행합니다. (앱 매핑: 노란색=아래)', explains:{ "D":"아랫면을 오른쪽으로 돌립니다.","R":"오른쪽 면을 올립니다.","D'":"아랫면을 왼쪽으로 돌립니다.","L'":"왼쪽 면을 올립니다.","R'":"오른쪽 면을 내립니다.","L":"왼쪽 면을 내립니다." }, common:'위치가 맞다는 것은 색 조합이 맞다는 뜻입니다. 노란색이 아래를 보지 않아도 됩니다.', repeat:'4개 코너 위치가 모두 맞을 때까지.' },
-        { id:'b7-corner-ori', stage:'8/8', stageNum:8, title:'노란 코너 방향/완성', goal:'마지막 코너 방향을 맞춰 큐브를 완성합니다. (노란색=아랫면)', pre:'전제: 모든 코너가 제자리(위치)임. 흰색 면은 위.', moves:["R'","U'","R","U","R'","U'","R","U","D","R'","U'","R","U","R'","U'","R","U","R'","U'","R","U","R'","U'","R","U","D'"], tip:'앱 매핑(흰색=위, 노란색=아래) 기준입니다. 완성되지 않은 코너를 앞-오른쪽-아래 위치에 두고, 노란색이 아래를 볼 때까지 R\' U\' R U를 반복합니다. 코너 하나가 맞으면 큐브 전체를 돌리지 말고 D만 돌려 다음 코너를 가져옵니다.', explains:{ "D":"아랫면을 오른쪽으로 돌려 다음 코너를 작업 위치로 가져옵니다.", "D'":"아랫면을 왼쪽으로 돌려 아랫층을 제자리로 맞춥니다.", "R'":"오른쪽 면을 내립니다.","U'":"윗면을 오른쪽으로 돌립니다.","R":"오른쪽 면을 올립니다.","U":"윗면을 왼쪽으로 돌립니다." }, common:'중간에 큐브가 흐트러져 보여도 정상입니다. 같은 자리에 코너가 돌아가며 마지막에 맞습니다. 절대 큐브 전체를 돌리지 마세요.', repeat:'현재 코너가 맞으면 D로 다음 코너만 이동, 전체 완성까지 반복.' }
-      ],
-      cfop: [
-        { id:'c-cross', stage:'C', title:'Cross · 흰색 십자가(효율)', goal:'초급 1·2단계와 같지만 최소 회전으로 십자가를 만듭니다.', pre:'하단 흰색 기준.', moves:['F2','U','R',"U'","R'","F2"], tip:'4개 엣지를 계획적으로 배치합니다. D면을 활용해 회전 수를 줄입니다.', explains:{ "F2":"앞면 180°.","U":"윗면 정렬.","R":"오른쪽 면.","U'":"윗면 복원.","R'":"오른쪽 복원.","F2":"앞면 180° 복원." }, common:'한 조각씩 넣다가 이미 맞춘 조각을 깨지 않도록 순서를 계획하세요.', repeat:'십자가 완성까지.' },
-        { id:'c-f2l', stage:'F2L', title:'F2L · 기본 삽입 (오른쪽)', goal:'코너+엣지 페어를 만들어 1·2층을 동시에 완성합니다.', pre:'크로스 완성.', moves:['U','R',"U'","R'"], tip:'기본 F2L은 코너와 엣지를 페어링한 뒤 슬롯에 삽입합니다. (초급 3·4단계의 결합)', explains:{ "U":"페어 정렬","R":"슬롯 열기","U'":"페어 결합","R'":"슬롯 닫기" }, common:'페어가 안 맞으면 다시 윗층으로 분리해 페어링합니다.', repeat:'4슬롯 완료까지.' },
-        { id:'c-oll2', stage:'OLL', title:'OLL 2-look · 노란 십자가/면', goal:'2-look OLL: 먼저 아랫면 노란 십자가, 다음 아랫면 전체를 노란색으로 만듭니다. (앱 매핑: 흰색=위, 노란색=아래)', pre:'F2L 완료.', moves:['B','R','D',"R'","D'","B'"], tip:'2-look은 OLL을 2단계로 나눠 공식 수를 줄입니다. (십자 공식 + 코너 방향 공식). 앱 매핑에 맞게 D(아랫면) 기준입니다.', explains:{ "B":"뒷면 준비","R":"오른손 4동작","D":"아랫면 조정","R'":"복원","D'":"복원","B'":"뒷면 복원" }, common:'전체 OLL 57개 전에 2-look(소수 공식)부터 익히세요. 노란색은 아랫면(D)입니다.', repeat:'십자/면 완성까지.' },
-        { id:'c-pll2', stage:'PLL', title:'PLL 2-look · 위치 정렬', goal:'2-look PLL: 코너 위치 후 엣지 위치를 맞춥니다. (앱 매핑: 흰색=위, 노란색=아래)', pre:'OLL 완료.', moves:['R','D',"R'",'D','R','D2',"R'"], tip:'2-look PLL은 코너 치환(A-perm 계열)과 엣지 치환(U-perm 계열)으로 나눕니다. 앱 매핑에 맞게 D(아랫면) 기준입니다.', explains:{ "R":"치환 시작","D":"아랫면 정렬","R'":"복원","D2":"180도 정렬" }, common:'전체 PLL 21개는 2-look 숙달 후 확장합니다. 노란색은 아랫면(D)입니다.', repeat:'완성까지.' }
-      ]
-    };
-
     // =========================================================================
     // 3. Three.js renderer (기존 엔진 유지/개선)
     // =========================================================================
@@ -1596,8 +1447,8 @@ let saveTimer=null;
       if (tab==='practice') updatePractice();
       if (tab==='stats') renderStats();
       setOverlayStatus('대기 중', false);
-      updateHelpButton(tab, tabChanged);
-      if (helpOpen) renderHelpModal(tab);
+      helpApi.updateHelpButton(tab, tabChanged);
+      if (helpApi.helpOpen) helpApi.renderHelpModal(tab);
     }
 
     // Tabs
@@ -1971,478 +1822,39 @@ let saveTimer=null;
     }
 
     // =========================================================================
-    // 11.5. 탭별 상황 도움말 (? 버튼 + 모달)
-    // =========================================================================
-    const HELP_TAB_META = {
-      learn: { icon:'📘', name:'학습' },
-      practice: { icon:'🎯', name:'연습' },
-      solve: { icon:'🧩', name:'자동 풀이' },
-      stats: { icon:'📊', name:'통계·저장' },
-    };
-    const HELP_TAB_ORDER = ['learn', 'practice', 'solve', 'stats'];
-    let helpOpen = false;
-    let _helpTab = 'learn';
-    let _helpLastFocus = null;
 
-    function hEsc(v){ return String(v==null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
-    function hClip(v, n){ const s = String(v==null ? '' : v).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n-1) + '…' : s; }
-    function hKbd(...keys){ return keys.map(k => '<span class="help-kbd">' + hEsc(k) + '</span>').join(' '); }
-    function hSection(title, inner, icon){
-      return '<section class="help-section"><h3>' + (icon ? '<span class="help-h-ico" aria-hidden="true">' + icon + '</span>' : '') + hEsc(title) + '</h3>' + inner + '</section>';
-    }
-    function hList(items, numbered, extraCls){
-      const tag = numbered ? 'ol' : 'ul';
-      return '<' + tag + ' class="help-list' + (numbered ? ' numbered' : '') + (extraCls ? ' ' + extraCls : '') + '">' + items.map(i => '<li>' + i + '</li>').join('') + '</' + tag + '>';
-    }
-    function hStats(pairs){
-      return '<div class="help-status-grid">' + pairs.map(p => '<div class="help-stat"><div class="k">' + hEsc(p[0]) + '</div><div class="v">' + hEsc(p[1]) + '</div></div>').join('') + '</div>';
-    }
-    function hCallout(html, tone){
-      return '<div class="help-callout' + (tone === 'warn' ? ' warn' : '') + '">' + html + '</div>';
-    }
-
-    // -------------------------------------------------------------------------
-    // 학습 탭 도움말
-    // -------------------------------------------------------------------------
-    function helpLearn(){
-      const moves = getLessonMoves(currentLesson);
-      const list = LESSONS[currentCourse] || [];
-      const idx = Math.max(0, list.findIndex(l => l.id === currentLesson.id));
-      const solved = CubeCore.isSolved(cubeState);
-      const courseName = currentCourse === 'beginner' ? '초급 8단계 (LBL)' : 'CFOP (2-look)';
-      const stageRows = list.map(l => {
-        const cur = l.id === currentLesson.id;
-        return `<li class="${cur ? 'help-cur' : ''}">${hEsc(l.title)}${cur ? ' <span class="help-cur-badge">현재 단계</span>' : ''}</li>`;
-      }).join('');
-      const body = [
-        hStats([
-          ['현재 코스', courseName],
-          ['현재 단계', `${idx + 1} / ${list.length} · ${currentLesson.title}`],
-          ['진행 위치', `${currentStep} / ${moves.length} 수`],
-          ['큐브 상태', solved ? '완성' : '미완성'],
-        ]),
-        hSection('이 탭에서 하는 일', `<p>큐브를 직접 맞히기 전에 <b>단계별 목표·공식·회전 의미</b>를 3D 애니메이션으로 익히는 학습 모드입니다. 오른쪽의 <b>동작 순서</b>와 <b>상세 해설</b>, 3D 큐브의 큰 동작 표시가 함께 움직입니다.</p>`, '🎓'),
-        hSection('사용 순서', hList([
-          `<b>학습 코스</b>에서 초급 8단계(LBL) 또는 CFOP를 고르고, 아래 <b>단계 선택</b>에서 배울 단계를 고릅니다. 단계를 바꾸면 그 단계의 예시 상태로 큐브가 재설정됩니다.`,
-          `<b>현재 단계 목표</b>에서 무엇을 맞추는지, <b>상세 해설</b>에서 각 동작의 의미·회전 면·방향/각도를 확인합니다.`,
-          `<b>동작 순서</b>의 칩을 보며 <b>재생</b> 또는 <b>다음</b>으로 한 수씩 따라 합니다. 완료한 동작은 어둡게, 현재 동작은 파란색으로 강조됩니다.`,
-          `잘못 따라 했다면 <b>이전</b>으로 한 수 되돌리거나 <b>초기화</b>로 단계 시작 상태로 돌아갑니다. <b>속도</b> 슬라이더로 0.4x~2.5x까지 조절할 수 있습니다.`,
-        ], true), '🧭'),
-        hSection('버튼과 표시', hList([
-          `<b>재생 / 일시정지</b>: 현재 단계의 공식을 자동으로 재생합니다. 재생이 끝난 상태에서 다시 누르면 처음부터 다시 시작합니다.`,
-          `<b>이전 / 다음</b>: 한 동작씩 되돌리거나 진행합니다. 이동할 수 없을 때는 버튼이 비활성화되고, 애니메이션이 끝날 때까지는 다음 동작을 누를 수 없습니다.`,
-          `<b>초기화</b>: 현재 단계의 예시 상태(실전 적용 단계는 완성 상태)로 큐브를 되돌립니다.`,
-          `<b>내 큐브 상태 분석 · 분석</b>: 지금 큐브가 초급 8단계 중 어디까지 맞았는지 분석해 현재 상태와 추천 레슨을 표시합니다.`,
-          `<b>추천 단계</b>: 분석 결과에 맞는 초급 코스 레슨으로 이동합니다. (레슨을 열면 해당 예시 상태로 큐브가 재설정됩니다.)`,
-          `<b>동작 순서</b>: 각 칩에 회전 기호와 한국어 동작 이름이 함께 표시됩니다.`,
-          `<b>상세 해설</b>: 현재 동작의 의미, 왜 하는지, 다음에 기대되는 변화와 흔한 실수·반복 조건을 보여줍니다.`,
-        ]), '🔘'),
-        hSection(currentCourse === 'beginner' ? '초급 8단계 순서' : 'CFOP 구성', `<ul class="help-list help-stage-list">${stageRows}</ul>`, '🪜'),
-        hSection('키보드 · 3D 조작', hList([
-          `${hKbd('Space')} 재생 / 일시정지 · ${hKbd('←')} 이전 동작 · ${hKbd('→')} 다음 동작`,
-          `${hKbd('R')} ${hKbd('U')} ${hKbd('L')} ${hKbd('F')} ${hKbd('D')} ${hKbd('B')} 해당 면 90° 회전 · ${hKbd('Shift')}+키 반시계(′) 회전`,
-          `3D 화면 <b>드래그</b>로 시점 회전, <b>휠</b>로 확대/축소, <b>시점 초기화</b> 버튼으로 카메라를 원래 위치로 되돌립니다.`,
-          `우측 패널 상단의 <b>큐브면 방향 보기</b>를 체크하면 현재 시점에서 보이는 큐브 면에 방향 기호(<code>U D F B L R</code>)가 표시됩니다.`,
-          `오른쪽 아래 <b>수동 회전</b> 버튼은 논리 상태와 3D가 함께 움직입니다. (연습·자동 풀이 탭에서는 숨김)`,
-        ]), '⌨️'),
-        hCallout(`<b>알아두기</b> 학습 단계를 바꾸면 큐브가 예시 상태로 재설정됩니다. 직접 섞은 큐브를 풀어 보려면 <b>연습</b> 또는 <b>자동 풀이</b> 탭을 사용하세요.`),
-      ].join('');
-      return {
-        title: '학습 탭 도움말',
-        badge: `${currentCourse === 'beginner' ? '초급 8단계' : 'CFOP'} · ${idx + 1}/${list.length}`,
-        subtitle: '단계별 목표와 공식을 3D 애니메이션·상세 해설로 익히는 방법을 안내합니다.',
-        body,
-      };
-    }
-
-    // -------------------------------------------------------------------------
-    // 연습 탭 도움말
-    // -------------------------------------------------------------------------
-    function helpPractice(){
-      const solved = CubeCore.isSolved(cubeState);
-      const score = scored ? `이동 ${moveCount}회` : '-';
-      const body = [
-        hStats([
-          ['큐브 상태', solved ? '완성 상태' : '섞인 상태'],
-          ['기록', score],
-          ['논리 이동 수', `${cubeState.moveCount}회 · 남은 역수열 ${cubeState.history.length}수`],
-          ['역순 되돌리기', autoOn ? '실행 중 (일시정지 가능)' : '대기'],
-        ]),
-        hSection('이 탭에서 하는 일', `<p>큐브를 직접 섞고 3D 면 회전 버튼이나 키보드로 풀어 보며 <b>이동 횟수와 시간</b>을 재는 자유 연습 모드입니다. 큐브의 논리 상태와 3D 화면이 항상 동기화됩니다.</p>`, '🎯'),
-        hSection('사용 순서', hList([
-          `<b>무작위 섞기</b>를 누르면 완성 상태에서 20수 무작위 수열로 큐브를 섞습니다.`,
-          `3D 화면 양쪽의 면 회전 버튼이나 ${hKbd('R')} ${hKbd('U')} ${hKbd('L')} ${hKbd('F')} ${hKbd('D')} ${hKbd('B')} 키로 직접 풉니다. 첫 수동 동작을 시작하면 타이머가 출발하고 이동 횟수가 올라갑니다.`,
-          `큐브가 완성되면 기록이 멈추고 <b>완성!</b>이 표시되며, 통계 탭의 완료 횟수·최고/평균 기록·누적 이동 수에 반영됩니다.`,
-          `실수했다면 <b>한 수 되돌리기</b>(${hKbd('←')})로 직전 이동을 취소할 수 있습니다.`,
-          `직접 풀기 어려우면 <b>역순 자동 되돌리기</b>(${hKbd('Space')})로 지금까지의 회전을 거꾸로 실행합니다.`,
-        ], true), '🧭'),
-        hSection('버튼 설명', hList([
-          `<b>무작위 섞기</b>: 큐브를 완성 상태로 되돌린 뒤 연속으로 같은 면이 나오지 않는 20수 수열로 섞습니다. 기록도 새로 시작됩니다.`,
-          `<b>역순 자동 되돌리기 / 일시정지</b>: 기록된 회전을 마지막 것부터 거꾸로 실행합니다. 해법을 계산하는 기능은 아닙니다. 실행 중 다시 누르면 멈추며, 사용한 판은 연습 기록에 포함되지 않습니다.`,
-          `<b>한 수 되돌리기</b>: 직전 이동을 역수로 되돌립니다. 이동 이력이 없으면 비활성화됩니다.`,
-          `<b>완성 상태로</b>: 큐브·기록·수열을 모두 완성 상태로 초기화합니다.`,
-        ]), '🔘'),
-        hSection('표시되는 내용', hList([
-          `<b>풀이/되돌리기 수열</b>: 현재 큐브를 완성으로 되돌리는 역수열을 2열 그리드로 표시합니다. 이미 되돌린 동작은 흐리게 <b>✓</b>로 표시되고, 다음에 되돌릴 동작이 파란색으로 강조됩니다.`,
-        ]), '📜'),
-        hSection('키보드 · 기록', hList([
-          `${hKbd('R')} ${hKbd('U')} ${hKbd('L')} ${hKbd('F')} ${hKbd('D')} ${hKbd('B')} 면 회전 · ${hKbd('Shift')}+키 반시계 회전`,
-          `${hKbd('Space')} 역순 자동 되돌리기 시작/일시정지 · ${hKbd('←')} 한 수 되돌리기`,
-          `<b>기록</b>은 첫 수동 이동에서 시작해 완성 순간 멈춥니다. 되돌리기는 기록의 이동 횟수를 늘리지 않으며, 논리 이동 수는 줄어듭니다.`,
-          `3D <b>드래그</b> 회전 · <b>휠</b> 확대/축소 · <b>시점 초기화</b>로 카메라를 되돌릴 수 있습니다. 우측 패널 상단의 <b>큐브면 방향 보기</b>로 현재 보이는 면의 방향 기호(<code>U D F B L R</code>)를 표시할 수 있습니다.`,
-          `현재 큐브·이동 이력·기록은 자동 저장되어 새로고침 후에도 이어집니다.`,
-        ]), '⌨️'),
-        hCallout(`<b>팁</b> 더 짧은 풀이나 단계별 풀이가 필요하면 <b>자동 풀이</b> 탭에서 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 사용하세요. 실물 큐브의 현재 색 배치는 같은 탭의 <b>실물 큐브 입력</b>에 옮길 수 있습니다.`),
-      ].join('');
-      return {
-        title: '연습 탭 도움말',
-        badge: solved ? '완성 상태' : '자유 연습',
-        subtitle: '큐브를 직접 섞고 풀면서 기록을 재는 방법을 안내합니다.',
-        body,
-      };
-    }
-
-    // -------------------------------------------------------------------------
-    // 자동 풀이 탭 도움말
-    // -------------------------------------------------------------------------
-    function helpSolve(){
-      const solved = CubeCore.isSolved(cubeState);
-      const len = solutionQueue.length;
-      const hasSolution = len > 0;
-      const srcMap = {
-        'beginner': '초보자 8단계',
-        'beginner-stage': '초보자 8단계',
-        'beginner-history': '이력 역추적(초보자 대체)',
-        'kociemba': 'Kociemba',
-        'kociemba/cube.js': 'Kociemba',
-      };
-      const sourceLabel = solutionSource ? (srcMap[solutionSource] || solutionSource) : '';
-      let stageTxt = '-';
-      if (solutionStages.length) {
-        const si = Math.max(0, Math.min(activeSolveStage, solutionStages.length - 1));
-        const st = solutionStages[si];
-        stageTxt = `${si + 1}/${solutionStages.length}${st ? ' · ' + st.name : ''}`;
-        if (hasSolution) stageTxt += ` · ${solutionIndex}/${len}수 지점`;
-      } else if (hasSolution) {
-        stageTxt = `단계 구분 없음 · ${solutionIndex}/${len}수 지점`;
+    const helpApi = initHelp({
+      $,
+      LESSONS,
+      getLessonMoves,
+      CubeCore,
+      analyzeStage,
+      STORAGE_KEY,
+      moveLabel,
+      MOVE_DESCRIPTIONS,
+      state: {
+        get currentLesson(){ return currentLesson; },
+        get currentCourse(){ return currentCourse; },
+        get currentStep(){ return currentStep; },
+        get cubeState(){ return cubeState; },
+        get mode(){ return mode; },
+        get solutionQueue(){ return solutionQueue; },
+        get solutionStages(){ return solutionStages; },
+        get activeSolveStage(){ return activeSolveStage; },
+        get solutionSource(){ return solutionSource; },
+        get solutionIndex(){ return solutionIndex; },
+        get stats(){ return stats; },
+        get moveCount(){ return moveCount; },
+        get scrambled(){ return scrambled; },
+        get scored(){ return scored; },
+        get autoOn(){ return autoOn; },
       }
-      const solutionTxt = hasSolution
-        ? `${len}수 · ${solutionStages.length ? solutionStages.length + '단계' : '단계 없음'}${sourceLabel ? ' · ' + sourceLabel : ''}`
-        : '아직 없음';
-      let an = null;
-      try { an = analyzeStage(cubeState); } catch (_e) {}
-      const solveStatus = $('solve-status') ? $('solve-status').textContent : '';
-      const inputStatus = $('color-input-status') ? $('color-input-status').textContent : '';
-      const body = [
-        hStats([
-          ['큐브 상태', solved ? '완성' : '미완성'],
-          ['현재 분석', an ? `${an.label} (${an.progress})` : '-'],
-          ['풀이 수열', solutionTxt],
-          ['단계 / 진행 위치', stageTxt],
-          ['최근 상태 메시지', hClip(solveStatus || '대기 중', 110)],
-          ['실물 입력 상태', hClip(inputStatus || '아직 입력 변경 없음', 110)],
-        ]),
-        hSection('이 탭에서 하는 일', `<p>현재 큐브의 <b>논리 상태(54개 스티커)</b>를 분석해 풀이를 계산하고 3D 큐브로 재생하는 탭입니다. 기록을 거꾸로 재생하는 방식이 아니라서 수동 회전이나 실물 큐브 입력으로 만든 상태에도 사용할 수 있습니다. <b>실물 큐브 입력</b>으로 실제 큐브의 6면 색을 옮겨 현재 상태로 불러올 수도 있습니다.</p>`, '🧩'),
-        hSection('초보자 풀이 사용 순서', hList([
-          `큐브가 섞여 있다면 먼저 <b>현재 상태 분석</b>으로 초급 8단계 기준 어디까지 맞았는지 확인합니다.`,
-          `<b>초보자 풀이 생성</b>을 누르면 흰색 십자 모양 → 흰색 십자 엣지 맞추기 → 1층 → 2층 → 노란 십자 → … → 완성 순서의 <b>단계별 풀이 수열</b>이 아래에 표시됩니다. 계산 중에는 상태 문구를 확인하세요.`,
-          `<b>단계가 끝날 때마다 멈추기</b>를 켜 두면 각 단계가 끝나는 지점에서 자동으로 멈춥니다. <b>현재 단계 재생</b>으로 그 단계 구간만 이어서 재생할 수 있습니다.`,
-          `<b>이전 단계</b> / <b>다음 단계</b>는 재생하지 않고 해당 단계의 시작 위치로 이동만 합니다. 이동한 뒤 <b>현재 단계 재생</b>을 누르세요. <b>전체 재생</b>은 현재 위치부터 수열 끝까지 연속 재생하고, <b>정지</b>로 멈춥니다.`,
-          `재생 중에는 3D 큐브와 함께 현재 동작 설명이 표시되고, 수열 칩은 완료(어두움)·현재(파란색)·대기 상태로 바뀝니다. 수열 칩을 클릭하면 그 동작의 상세 해설을 <b>학습 탭</b> 해설 패널에 표시합니다.`,
-          `풀이 단계 카드의 제목을 클릭하면 해당 단계를 접거나 다시 펼칠 수 있습니다(▾ 펼침 / ▸ 접힘). 접은 상태는 재생 중에도 유지됩니다.`,
-          `단계별 풀이 정보 옆의 <b>현재 단계만 펼치기</b> 체크박스를 켜면 현재 단계만 펼쳐지고 완료·대기 단계는 자동으로 접힙니다. 현재 단계가 바뀌면 이전 단계가 접히고 새 단계가 펼쳐지며, 체크 상태에서도 단계 제목을 클릭해 잠시 펼쳐 볼 수 있습니다.`,
-        ], true), '🧭'),
-        hSection('자동 풀이 버튼 설명', hList([
-          `<b>현재 상태 분석</b>: 현재 큐브를 초급 8단계 기준으로 분석해 진행 상태와 추천 레슨을 표시합니다.`,
-          `<b>초보자 풀이 생성</b>: 초급 8단계 순서로 풀이를 만들어 단계별로 구분해 표시합니다. 회전 수는 Kociemba보다 길 수 있지만 단계별 학습·재생에 적합합니다. 계산은 가능하면 워커(Worker)에서 처리해 화면이 멈추지 않도록 합니다. 이미 완성된 큐브라면 수열이 비어 있습니다.`,
-          `<b>Kociemba 요청</b>: Kociemba 2단계 알고리즘으로 더 짧은 풀이를 생성합니다. 단계 구분이 없어 전체 수열로만 재생됩니다. 첫 실행은 솔버 테이블 초기화로 시간이 걸릴 수 있으며, 이미 완성된 큐브는 "이미 완성 상태입니다."로 끝납니다.`,
-          `<b>전체 재생</b>: 현재 풀이 위치부터 수열 끝까지 이어서 재생합니다. 중간에 멈췄다면 그 지점부터 다시 이어집니다. 처음부터 다시 보려면 <b>이전 단계</b>로 첫 단계에 이동하거나 풀이를 다시 생성하세요.`,
-          `<b>현재 단계 재생</b>: 현재 위치가 속한 단계(또는 선택된 단계) 구간만 재생합니다. 단계 정보가 없는 Kociemba 풀이에서는 전체 재생과 같습니다.`,
-          `<b>정지</b>: 재생을 중단합니다.`,
-        ]), '🔘'),
-        hSection('실물 큐브 입력 (6면 색상) 사용 순서', hList([
-          `<b>완성 상태로</b>를 눌러 입력판을 초기화하거나, <b>현재 큐브 불러오기</b>로 지금 큐브의 논리 상태를 입력판에 복사해 시작합니다.`,
-          `실제 큐브를 각 면 정면에서 보고 <b>왼쪽 위부터 행 순서</b>로 3×3 색을 옮깁니다. 면 기준: <b>U</b> 윗면(흰색 센터), <b>R</b> 오른쪽(초록), <b>F</b> 앞(빨강), <b>D</b> 아랫면(노랑), <b>L</b> 왼쪽(파랑), <b>B</b> 뒤(주황). 센터(가운데 칸)는 고정이라 클릭되지 않습니다.`,
-          `팔레트에서 색을 고른 뒤 칸을 클릭해 칠합니다. 팔레트 버튼에 색상별 현재 개수(<b>0/9 ~ 9/9</b>)가 표시되고, <b>색상당 최대 9개</b>까지 칠할 수 있습니다. 9개가 찬 색은 흐려지고 선택·10번째 칠하기가 차단되며 상태 문구로 안내합니다.`,
-          `다른 색으로 바꾸려면 <b>지우개(×)</b>로 기존 칸을 비운 뒤 원하는 색을 칠합니다. 빈칸은 어두운 회색으로 표시되며, <b>되돌리기</b>로 최근 칸 변경을 하나씩 취소할 수 있습니다.`,
-          `<b>검사</b>로 규칙에 맞는지 확인하고, 통과하면 <b>입력 적용</b>을 누릅니다. 적용하면 3D 큐브와 논리 상태가 입력판대로 바뀌고 이동 이력·기존 풀이 수열·연습 기록이 초기화됩니다.`,
-          `적용 후 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 눌러 현재 큐브 기준 풀이를 만드세요.`,
-          `<b>저장</b>은 현재 큐브 상태를 <code>rubiks-cube-state.json</code> 파일로 다운로드하고, <b>불러오기</b>는 저장한 JSON 파일을 선택해 큐브 면·이동 이력·학습 설정·통계를 복원합니다. 불러오기가 끝나면 불러온 큐브 기준으로 <b>초보자 풀이를 자동으로(비동기로) 생성</b>합니다. 통계 탭의 <b>JSON 내보내기/가져오기</b>와 같은 파일 형식이라 서로 바꿔 쓸 수 있습니다.`,
-          `<b>실물 큐브 입력</b> 제목을 클릭하면 이 섹션을 접거나 다시 펼칠 수 있습니다.`,
-        ], true), '🎨'),
-        hCallout(`<b>검사 항목</b> 빈칸 개수 · 6색 각 9개 · 센터 고정 · 실제로 존재하는 조각인지/중복 조각 여부 · 코너 꼬임 합(3의 배수) · 엣지 뒤집힘(짝수) · 코너/엣지 순열 홀짝 일치. “검사 실패: …” 메시지에 표시된 문제를 수정하세요.`, 'warn'),
-        hSection('문제 해결', hList([
-          `<b>풀이를 눌러도 반응이 없어요</b>: 계산 중이거나 애니메이션이 진행 중일 수 있습니다. 상태 문구를 확인하고 잠시 기다린 뒤 다시 누르세요. Kociemba 첫 요청은 초기화 때문에 오래 걸릴 수 있습니다.`,
-          `<b>"이미 완성 상태입니다"가 나와요</b>: 큐브가 이미 완성되어 풀이가 필요 없는 상태입니다. <b>연습</b> 탭에서 섞거나 실물 큐브 입력을 적용하세요.`,
-          `<b>"큐브 상태가 유효하지 않습니다"가 나와요</b>: 큐브 상태가 물리적으로 만들 수 없는 배치입니다. 실물 입력이라면 <b>검사</b>에서 오류를 확인해 수정하세요.`,
-          `<b>풀이가 현재 큐브와 맞지 않아요</b>: 풀이는 생성 시점의 큐브 상태를 기준으로 합니다. 그 뒤에 큐브를 직접 돌리거나 섞었다면 <b>초보자 풀이 생성</b> 또는 <b>Kociemba 요청</b>을 다시 눌러 새로 만드세요.`,
-          `<b>3D와 입력판이 달라요</b>: <b>현재 큐브 불러오기</b>로 현재 논리 상태를 입력판에 다시 불러오세요.`,
-          `<b>JSON 불러오기에 실패해요</b>: <b>저장</b> 또는 통계 탭의 <b>JSON 내보내기</b>로 받은 파일인지, 큐브 면 데이터(<code>practice.faces</code>)가 유효한지 확인하세요.`,
-        ]), '🛠️'),
-      ].join('');
-      return {
-        title: '자동 풀이 탭 도움말',
-        badge: hasSolution ? `풀이 ${len}수` : (solved ? '완성 상태' : '풀이 대기'),
-        subtitle: '상태 기반 자동 풀이와 실물 큐브 6면 입력 사용법을 안내합니다.',
-        body,
-      };
-    }
-
-    // -------------------------------------------------------------------------
-    // 통계·저장 탭 도움말
-    // -------------------------------------------------------------------------
-    function helpStats(){
-      const fmtMs = ms => ms == null ? '-' : (ms / 1000).toFixed(1) + '초';
-      const store = $('storage-status') ? $('storage-status').textContent.trim() : '';
-      let savedAt = '저장 기록 없음';
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          savedAt = p && p.savedAt ? new Date(p.savedAt).toLocaleString('ko-KR') : '저장됨';
-        }
-      } catch (_e) { savedAt = '확인 불가'; }
-      const body = [
-        hStats([
-          ['총 완료 횟수', `${stats.totalSolves}회`],
-          ['최고 기록', fmtMs(stats.bestTimeMs)],
-          ['평균 기록', fmtMs(stats.avgTimeMs)],
-          ['누적 이동 수', `${stats.totalMoves}회`],
-          ['현재 논리 이동 수', `${cubeState.moveCount}회`],
-          ['코어 자가진단', stats.selfTest || '미실행'],
-          ['마지막 저장', savedAt],
-          ['저장 상태', hClip(store || '아직 저장 메시지 없음', 120)],
-        ]),
-        hSection('이 탭에서 하는 일', `<p>학습 코스·단계, 애니메이션 속도, 현재 큐브의 면 상태·이동 이력·섞기 수열·이동 수, 연습 통계가 이 브라우저의 <b>localStorage</b>에 자동 저장됩니다. 서버로 전송되지 않으며 새로고침·재방문 시 마지막 저장 상태가 복원됩니다.</p>`, '📊'),
-        hSection('통계 항목', hList([
-          `<b>총 완료 횟수 · 최고 기록 · 평균 기록 · 누적 이동 수</b>: <b>연습</b> 탭에서 <b>무작위 섞기</b> 후 수동 회전으로 큐브를 완성했을 때만 갱신됩니다. 자동 풀이 재생이나 완성 상태로 초기화는 기록에 포함되지 않습니다.`,
-          `<b>현재 논리 이동 수</b>: 현재 큐브에 적용된 논리 회전 수입니다. 학습 예시 셋업·섞기 같은 자동 동작도 포함될 수 있습니다.`,
-          `<b>코어 자가진단</b>: 마지막으로 실행한 자가진단 결과(통과/실패와 세부 테스트)입니다.`,
-          `<b>저장 상태 · 마지막 저장</b>: 자동 저장이 성공한 시각과 저장된 데이터의 <code>savedAt</code> 시각입니다.`,
-        ]), '📈'),
-        hSection('버튼 설명', hList([
-          `<b>JSON 내보내기</b>: 브라우저에 저장된 데이터를 <code>rubiks-cube-state.json</code> 파일로 다운로드합니다. 백업하거나 다른 브라우저·PC로 옮길 때 사용하세요.`,
-          `<b>JSON 가져오기</b>: 내보낸 JSON 파일을 선택해 저장 데이터를 복원합니다. 큐브 면 상태가 유효한지 검사한 뒤 큐브·학습 화면·연습·통계를 갱신하고, 잘못된 파일이면 “가져오기 실패: …”를 표시합니다.`,
-          `<b>코어 자가진단</b>: R×4 복원, U×4 복원, R R' 복원, R2 R2 복원, 25수 섞기+역수열 복원 테스트로 논리 회전 엔진을 점검하고 결과를 표시·저장합니다.`,
-          `<b>저장 초기화</b>: localStorage의 저장 데이터를 지우고 통계를 0(미실행)으로 되돌립니다. 현재 화면의 큐브와 학습 단계는 즉시 바뀌지 않으며, 이후 이동·저장이 일어나면 현재 상태가 다시 저장될 수 있습니다. 완전히 비우려면 초기화 후 새로고침하세요.`,
-        ]), '🔘'),
-        hSection('저장 데이터 구성', `<p>JSON에는 <code>version</code>, <code>savedAt</code>, <code>settings.animationSpeed</code>(애니메이션 속도), <code>learning.course</code>·<code>learning.lessonId</code>(학습 코스·단계), <code>practice.faces</code>·<code>history</code>·<code>scrambled</code>·<code>moveCount</code>(큐브 상태·이동 이력·섞기 수열), <code>stats</code>(통계)가 들어 있습니다. 저장 키는 <code>${hEsc(STORAGE_KEY)}</code>이며 개인정보는 포함되지 않습니다.</p>`, '🗂️'),
-        hSection('문제 해결', hList([
-          `<b>가져오기에 실패해요</b>: <b>JSON 내보내기</b>로 받은 파일인지, 파일이 손상되지 않았는지 확인하세요. 큐브 면 배열이 유효하지 않으면 복원이 거부됩니다.`,
-          `<b>저장에 실패해요</b>: 브라우저 저장 공간이 가득 찼거나 시크릿(비공개) 모드일 수 있습니다. 저장 상태에 표시되는 “저장 실패: …” 메시지를 확인하세요.`,
-          `<b>기록이 올라가지 않아요</b>: 연습 탭에서 <b>무작위 섞기</b> → 수동 회전으로 완성해야 반영됩니다.`,
-          `<b>새로고침 후 상태가 달라요</b>: 저장 데이터는 마지막 저장 시점을 기준으로 복원됩니다. 필요하면 <b>코어 자가진단</b>으로 엔진을 확인하고, <b>저장 초기화</b>로 처음부터 다시 시작하세요.`,
-        ]), '🛠️'),
-        hCallout(`<b>팁</b> <b>JSON 내보내기</b>로 백업해 두면 브라우저 데이터를 지우거나 다른 환경으로 옮겨도 기록과 큐브 상태를 되살릴 수 있습니다.`),
-      ].join('');
-      return {
-        title: '통계·저장 탭 도움말',
-        badge: '자동 저장',
-        subtitle: '학습·연습 기록과 큐브 상태의 저장·백업·진단 방법을 안내합니다.',
-        body,
-      };
-    }
-
-    // -------------------------------------------------------------------------
-    // 모달 표시/닫기
-    // -------------------------------------------------------------------------
-    function updateHelpButton(tab, nudge){
-      const key = HELP_TAB_META[tab] ? tab : 'learn';
-      const meta = HELP_TAB_META[key];
-      const btn = $('btn-help');
-      if (!btn) return;
-      btn.setAttribute('aria-label', meta.name + ' 탭 도움말 보기');
-      btn.title = meta.name + ' 탭의 자세한 도움말 보기 (?)';
-      btn.dataset.tab = key;
-      if (nudge) {
-        btn.classList.remove('help-nudge');
-        void btn.offsetWidth;
-        btn.classList.add('help-nudge');
-        clearTimeout(btn._nudgeTimer);
-        btn._nudgeTimer = setTimeout(() => btn.classList.remove('help-nudge'), 900);
-      }
-    }
-
-    function updateHelpNav(){
-      const keys = HELP_TAB_ORDER;
-      const idx = Math.max(0, keys.indexOf(_helpTab));
-      const prevKey = keys[(idx - 1 + keys.length) % keys.length];
-      const nextKey = keys[(idx + 1) % keys.length];
-      document.querySelectorAll('#help-nav [data-help-tab]').forEach(b => {
-        const on = b.dataset.helpTab === _helpTab;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-        b.tabIndex = on ? 0 : -1;
-      });
-      const pos = $('help-nav-pos'); if (pos) pos.textContent = (idx + 1) + ' / ' + keys.length;
-      const prev = $('btn-help-prev');
-      if (prev) { prev.title = '이전 도움말: ' + HELP_TAB_META[prevKey].name; prev.setAttribute('aria-label', '이전 도움말: ' + HELP_TAB_META[prevKey].name + ' 탭 도움말'); }
-      const next = $('btn-help-next');
-      if (next) { next.title = '다음 도움말: ' + HELP_TAB_META[nextKey].name; next.setAttribute('aria-label', '다음 도움말: ' + HELP_TAB_META[nextKey].name + ' 탭 도움말'); }
-      const pl = $('help-prev-label'); if (pl) pl.textContent = HELP_TAB_META[prevKey].name;
-      const nl = $('help-next-label'); if (nl) nl.textContent = HELP_TAB_META[nextKey].name;
-      const body = $('help-body');
-      const activeBtn = document.querySelector('#help-nav [data-help-tab="' + _helpTab + '"]');
-      if (body && activeBtn) body.setAttribute('aria-labelledby', activeBtn.id);
-    }
-
-    function renderHelpModal(tab){
-      const key = HELP_TAB_META[tab] ? tab : 'learn';
-      _helpTab = key;
-      const meta = HELP_TAB_META[key];
-      let data;
-      try {
-        if (key === 'learn') data = helpLearn();
-        else if (key === 'practice') data = helpPractice();
-        else if (key === 'solve') data = helpSolve();
-        else data = helpStats();
-      } catch (err) {
-        data = {
-          title: meta.name + ' 탭 도움말',
-          badge: '도움말',
-          subtitle: '도움말을 준비하는 중 문제가 발생했습니다.',
-          body: hCallout('도움말을 표시하는 중 오류가 발생했습니다: ' + hEsc(err && err.message ? err.message : err), 'warn'),
-        };
-      }
-      const modal = $('help-modal');
-      if (!modal) return;
-      modal.dataset.tab = key;
-      $('help-icon').textContent = meta.icon;
-      $('help-title').textContent = data.title;
-      $('help-badge').textContent = data.badge || meta.name;
-      $('help-subtitle').textContent = data.subtitle || '';
-      const hb = $('help-body');
-      if (hb) { hb.innerHTML = data.body || ''; hb.scrollTop = 0; }
-      updateHelpNav();
-    }
-
-    function switchHelpTab(tab, focusNav){
-      const key = HELP_TAB_META[tab] ? tab : 'learn';
-      renderHelpModal(key);
-      if (focusNav) {
-        const b = document.querySelector('#help-nav [data-help-tab="' + _helpTab + '"]');
-        if (b) b.focus();
-      }
-    }
-
-    function cycleHelpTab(step){
-      const idx = Math.max(0, HELP_TAB_ORDER.indexOf(_helpTab));
-      const nextKey = HELP_TAB_ORDER[(idx + step + HELP_TAB_ORDER.length) % HELP_TAB_ORDER.length];
-      switchHelpTab(nextKey, false);
-      return nextKey;
-    }
-
-    function openHelp(tab){
-      const key = HELP_TAB_META[tab] ? tab : (HELP_TAB_META[mode] ? mode : 'learn');
-      _helpLastFocus = (document.activeElement && document.activeElement !== document.body) ? document.activeElement : null;
-      renderHelpModal(key);
-      const modal = $('help-modal');
-      if (!modal) return;
-      modal.hidden = false;
-      helpOpen = true;
-      const hb = $('help-body'); if (hb) hb.scrollTop = 0;
-      const btn = $('btn-help');
-      if (btn) btn.setAttribute('aria-expanded', 'true');
-      const bodyFocus = $('help-body');
-      if (bodyFocus) bodyFocus.focus();
-    }
-
-    function closeHelp(){
-      const modal = $('help-modal');
-      if (!modal || modal.hidden) return;
-      modal.hidden = true;
-      helpOpen = false;
-      const btn = $('btn-help');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-      const target = (_helpLastFocus && typeof _helpLastFocus.focus === 'function') ? _helpLastFocus : btn;
-      if (target) { try { target.focus(); } catch (_e) {} }
-      _helpLastFocus = null;
-    }
-
-    (function initHelpUI(){
-      const btn = $('btn-help');
-      if (btn) {
-        btn.setAttribute('aria-expanded', 'false');
-        btn.addEventListener('click', () => { if (helpOpen) closeHelp(); else openHelp(mode); });
-      }
-      const nav = $('help-nav');
-      if (nav) {
-        nav.innerHTML = '';
-        HELP_TAB_ORDER.forEach(key => {
-          const meta = HELP_TAB_META[key];
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.id = 'help-tab-' + key;
-          b.className = 'help-nav-btn';
-          b.dataset.helpTab = key;
-          b.setAttribute('role', 'tab');
-          b.setAttribute('aria-controls', 'help-body');
-          b.setAttribute('aria-selected', 'false');
-          b.title = meta.name + ' 탭 도움말 보기';
-          b.innerHTML = '<span class="help-nav-ico" aria-hidden="true">' + meta.icon + '</span><span>' + hEsc(meta.name) + '</span>';
-          b.addEventListener('click', () => switchHelpTab(key, false));
-          nav.appendChild(b);
-        });
-      }
-      const prevBtn = $('btn-help-prev');
-      if (prevBtn) prevBtn.addEventListener('click', () => cycleHelpTab(-1));
-      const nextBtn = $('btn-help-next');
-      if (nextBtn) nextBtn.addEventListener('click', () => cycleHelpTab(1));
-      const modal = $('help-modal');
-      if (modal) {
-        modal.addEventListener('click', (e) => {
-          const t = e.target;
-          if (t === modal || (t && t.classList && t.classList.contains('help-backdrop'))) closeHelp();
-        });
-      }
-      const closeBtn = $('btn-help-close');
-      if (closeBtn) closeBtn.addEventListener('click', closeHelp);
-      const okBtn = $('btn-help-ok');
-      if (okBtn) okBtn.addEventListener('click', closeHelp);
-      document.addEventListener('keydown', (e) => {
-        if (!modal || modal.hidden) return;
-        if (e.key === 'Escape' || e.key === '?') {
-          e.preventDefault();
-          e.stopPropagation();
-          closeHelp();
-          return;
-        }
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          if (e.altKey || e.ctrlKey || e.metaKey) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const cur = document.activeElement;
-          const inNav = !!(cur && cur.closest && cur.closest('#help-nav'));
-          const idx = Math.max(0, HELP_TAB_ORDER.indexOf(_helpTab));
-          const dir = e.key === 'ArrowRight' ? 1 : -1;
-          const nextKey = HELP_TAB_ORDER[(idx + dir + HELP_TAB_ORDER.length) % HELP_TAB_ORDER.length];
-          switchHelpTab(nextKey, inNav);
-          return;
-        }
-        if (e.key !== 'Tab') return;
-        const focusables = Array.from(modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
-          .filter(el => !el.disabled && el.tabIndex !== -1 && el.getClientRects().length > 0);
-        if (!focusables.length) { e.preventDefault(); $('help-body').focus(); return; }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-        if (e.shiftKey) {
-          if (active === first || !modal.contains(active)) { e.preventDefault(); last.focus(); }
-        } else if (active === last || !modal.contains(active)) {
-          e.preventDefault();
-          first.focus();
-        }
-      }, true);
-      updateHelpNav();
-      updateHelpButton(typeof mode === 'string' ? mode : 'learn', false);
-    })();
-
-
+    });
     // Keyboard
     document.addEventListener('keydown', e => {
       if (!$('help-modal').hidden) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select, input, textarea')) return;
-      if (e.key === '?') { e.preventDefault(); openHelp(mode); return; }
+      if (e.key === '?') { e.preventDefault(); helpApi.openHelp(mode); return; }
       const face = /^Key([RULFDB])$/.exec(e.code);
       let target=null;
       if (face) { const mv = face[1] + (e.shiftKey ? "'" : ''); target = document.querySelector(`.manual-btn[data-move="${mv}"]`); }
@@ -2490,3 +1902,4 @@ let saveTimer=null;
     }
 
     window.addEventListener('load', init);
+
