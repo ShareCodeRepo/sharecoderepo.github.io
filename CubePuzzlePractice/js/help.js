@@ -242,21 +242,35 @@ export function initHelp(ctx) {
     // 기타 탭 도움말
     // -------------------------------------------------------------------------
     function helpEtc(){
+      const chip = (text, bg, fg, border) =>
+        `<span style="display:inline-block;padding:1px 7px;border-radius:999px;background:${bg};color:${fg};border:1px solid ${border};font-size:11px;font-weight:700;line-height:1.6;vertical-align:middle;">${hEsc(text)}</span>`;
+      const formula = (text) =>
+        `<span style="display:inline-block;margin-top:4px;padding:4px 8px;border-radius:8px;background:#0f172a;border:1px solid #334155;color:#e2e8f0;font-weight:700;letter-spacing:.2px;">${hEsc(text)}</span>`;
+      const step = (n, html) => `<div style="margin:4px 0;"><span style="display:inline-block;min-width:18px;color:#94a3b8;font-weight:700;">${n}.</span> ${html}</div>`;
+      const note = (html) => `<div style="margin-top:6px;color:#cbd5e1;font-size:11px;line-height:1.7;">${html}</div>`;
+      const colorDot = (name, hex) => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:6px;"><span style="width:10px;height:10px;border-radius:999px;background:${hex};border:1px solid rgba(255,255,255,.35);display:inline-block;"></span><b>${hEsc(name)}</b></span>`;
+
       const body = [
-        hSection('자주 쓰는 공식/요령', hList([
-          `<b>1. 흰색 십자가 맞추기</b><br>흰색 센터를 기준으로 흰색 엣지 4개를 십자(+) 모양으로 맞춥니다. 맞춘 뒤에는 옆면 색도 가운데 센터 색과 일치하는지 확인합니다.`,
-          `<b>2. 2층까지 맞추기 공식</b><br><b>내반 올시내</b> (9시 - 12시) 오른쪽 기준`,
-          `<b>3. T자 맞추기 공식</b><br><b>올돌내</b><br>흰색면이 아래로 가게 뒤집고 아래에서 같은 색상 2개 엣지면에 다른 색상 같은 색상(노란색 제외)`,
-          `<b>4. T자 아래 채워넣기 공식</b><br><b>돌올돌내 돌돌 올돌내</b>`,
-          `<b>5. 노란색 +자 맞추기 공식</b><br><b>시시시내</b>`,
-          `<b>6. 3층 모두 같게 맞추기 (6시 - 9시) 공식</b><br><b>내돌 올돌 내돌돌 올돌</b>`,
-        ], true), '📝'),
-        hCallout('<b>팁</b> 위 공식 이름은 손동작 암기용 별칭입니다. 실제 적용 시에는 현재 큐브 방향(앞/오른쪽 면 기준)을 먼저 확인하세요.'),
+        hSection('1) 하단/흰색 시작', hList([
+          `<b>1. 흰색 십자가 맞추기</b>${note(`${colorDot('흰색','#f8fafc')}센터 기준으로 흰색 엣지 4개를 <b>십자(+)</b>로 맞춥니다.`)}${note(`맞춘 뒤 옆면 엣지 색이 각 면 <b>센터 색</b>과 일치하는지 확인합니다.`)}`,
+          `<b>2. 2층까지 맞추기 공식</b>${note(`기준: <b>오른쪽 기준</b> / 위치 기억: <b>9시 → 12시</b>`)}${formula('내반 올시내')}`,
+        ], true), '⬜'),
+        hSection('2) 2층 / T자', hList([
+          `<b>3. T자 맞추기 공식</b>${note(`${colorDot('흰색','#f8fafc')}면이 아래로 가게 뒤집은 뒤 시작합니다.`)}${note(`아래에서 <b>같은 색상 2개</b> 엣지면에 다른 색상/같은 색상( <b>노란색 제외</b> ) 상태를 확인합니다.`)}${formula('올돌내')}`,
+          `<b>4. T자 아래 채워넣기 공식</b>${note(`조건: <b>흰색 코너</b>와 인접하는 코너/엣지 상태에서 적용`)}${formula('돌올돌내  돌돌  올돌내')}`,
+        ], true), '🧩'),
+        hSection('3) 노란층 / 마무리', hList([
+          `<b>5. 노란색 +자 맞추기</b>${note(`${colorDot('노란색','#facc15')}윗면에 <b>+자</b>를 만드는 단계`)}${formula('시 시 시 - 내리고 - 돌리고 - 반시계 방향으로 돌리기')}${note(`포인트: ${chip('흰색 3개 복귀','#eff6ff','#1e3a8a','#bfdbfe')}를 확인`)}`,
+          `<b>6. 3층 모두 같게 맞추기 (6시~9시)</b>${note(`조건: <b>6시~9시</b> 위치 기준`)}${formula('내돌  올돌  내돌돌  올돌')}`,
+          `<b>7. 노란색 다 맞추기 (U자 공식)</b>${note(`${colorDot('노란색','#facc15')}시작 위치: 노란색이 <b>6~7시 방향 코너</b>`)}${step(1,'F <b>시계</b> 방향')}${step(2,'오른쪽 <b>시계</b> 방향')}${step(3,'<b>흰색 2개</b>(코너+엣지)가 보이게 한 후')}${step(4,'<b>반시계</b> 방향')}${step(5,'흰색 보면서 다시 정렬')}${note(`${chip('반복','#fef3c7','#92400e','#fcd34d')} 다 맞을 때까지 반복`)}`,
+          `<b>8. 노란색이 다 맞으면 (코너 정렬)</b>${note(`확인: 코너면에 <b>같은 색상 2개</b>가 보임`)}${note(`자세: <b>코너면이 같은 쪽을 내가 보게</b> 하고 시작`)}${step(1,'오른쪽 <b>시계</b> 방향')}${step(2,'뒤 쪽 <b>반시계</b> 방향')}${step(3,'오른쪽 <b>시계</b> 방향')}${step(4,'앞쪽 <b>반시계</b> 방향 <b>2번</b>')}${step(5,'오른쪽 내리고')}${step(6,'노란색이 <b>5면</b>이 될 수 있도록 뒤쪽 <b>시계</b> 방향')}${step(7,'오른쪽 올리고')}${step(8,'2개 있는 방향으로 <b>2번</b> 회전')}${step(9,'오른쪽 <b>2번</b> 내리기')}`,
+        ], true), '🟨'),
+        hCallout('<b>팁</b> 이 탭의 공식 이름은 손동작 암기용 메모입니다. 실제 적용 전에는 <b>기준 면(앞/오른쪽)</b>과 <b>시작 위치</b>를 먼저 확인하세요.'),
       ].join('');
       return {
         title: '기타',
         badge: '공식 메모',
-        subtitle: '자주 쓰는 기본 공식/요령을 빠르게 확인합니다.',
+        subtitle: '자주 쓰는 기본 공식/요령을 단계별로 빠르게 확인합니다.',
         body,
       };
     }
